@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>雙人小組分工版｜國中資優數學探究學習單</title>
+  <style>
+    body { font-family: "Noto Sans TC", "PingFang TC", sans-serif; background: #f6f8fb; color: #0f172a; margin: 0; padding: 24px; line-height: 1.65; }
+    .sheet { max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px 32px; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .sub { color: #475569; font-size: 14px; margin: 0 0 14px; }
+    .meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+    .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+    .role-box { border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; background: #fff; }
+    .role-a { border-top: 4px solid #1d4ed8; }
+    .role-b { border-top: 4px solid #0f766e; }
+    .role-box h2 { margin: 0 0 8px; font-size: 16px; }
+    .line { border-bottom: 1px solid #94a3b8; min-height: 26px; margin: 4px 0 12px; }
+    .overturn { margin-top: 16px; border: 1.5px solid #f59e0b; background: #fffbeb; border-radius: 12px; padding: 16px; }
+    .overturn h2 { margin: 0 0 8px; font-size: 17px; color: #b45309; }
+    .bar { max-width: 900px; margin: 0 auto 12px; display: flex; justify-content: flex-end; gap: 8px; }
+    button { border: 1px solid #cbd5e1; background: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button.primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    @media (max-width: 760px) { .roles, .meta { grid-template-columns: 1fr; } }
+    @media print { body { background: #fff; padding: 0; } .bar { display: none; } .sheet { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button class="primary" onclick="window.print()">列印／存成 PDF</button>
+  </div>
+  <main class="sheet">
+    <h1>雙人小組分工版｜國中資優數學探究學習單</h1>
+    <p class="sub">入口：https://chiachi100-ship-it.github.io/jr-math-inquiry-lab/math-inquiry-hub.html</p>
+    <div class="meta">
+      <div><strong>A 生（姓名／座號）：</strong>______________________</div>
+      <div><strong>B 生（姓名／座號）：</strong>______________________</div>
+      <div><strong>探究單元／題目：</strong>______________________</div>
+      <div><strong>組別／日期：</strong>______組 2026/____/____</div>
+    </div>
+
+    <div class="roles">
+      <section class="role-box role-a">
+        <h2>A 生任務：降維與工具驗證</h2>
+        <div><strong>Step 01 降維策略</strong>（縮小 n／固定邊界）：</div>
+        <div class="line"></div>
+        <div><strong>Step 02 條件與目標分類</strong>：</div>
+        <div class="line"></div>
+        <div><strong>Step 03 初稿猜想</strong>（驗證前先寫）：</div>
+        <div class="line"></div>
+        <div><strong>Step 03 小工具紀錄</strong>（特例／頻率／差分）：</div>
+        <div class="line"></div>
+      </section>
+
+      <section class="role-box role-b">
+        <h2>B 生任務：防呆質疑、反例與匯出</h2>
+        <div><strong>Step 02 防呆限制檢核</strong>（0、負數、退化、等號）：</div>
+        <div class="line"></div>
+        <div><strong>Step 03 反例／邊界挑戰</strong>（至少 1 組）：</div>
+        <div class="line"></div>
+        <div><strong>Step 03 誤差／偏差質疑</strong>：</div>
+        <div class="line"></div>
+        <div><strong>Step 04 匯出確認</strong>（□ 複製文字 □ PDF □ CSV）：</div>
+        <div class="line"></div>
+      </section>
+    </div>
+
+    <section class="overturn">
+      <h2>共同推翻的一個假設（小組核心亮點）</h2>
+      <div><strong>原本被推翻的假設：</strong></div>
+      <div class="line"></div>
+      <div><strong>推翻它的反例／證據／邊界條件：</strong></div>
+      <div class="line"></div>
+      <div><strong>修正後的最終結論：</strong></div>
+      <div class="line"></div>
+    </section>
+  </main>
+</body>
+</html>

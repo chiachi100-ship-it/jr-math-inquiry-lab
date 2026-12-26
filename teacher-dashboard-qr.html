@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>教師端收件儀表板與課堂 QR 桌牌</title>
+  <style>
+    body { font-family: "Noto Sans TC", "PingFang TC", sans-serif; background: #f6f8fb; color: #0f172a; margin: 0; padding: 24px; line-height: 1.6; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(15,23,42,.05); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    .tent-card { border: 2px dashed #1d4ed8; border-radius: 16px; padding: 24px; text-align: center; background: #f8fafc; max-width: 460px; margin: 12px auto; }
+    button { border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    @media print { body { background: #fff; padding: 0; } .no-print { display: none; } .card { box-shadow: none; border: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card no-print">
+      <h1 style="margin:0 0 6px;">教師端批次對照檢核表</h1>
+      <p style="margin:0 0 12px;color:#475569;">選取多位學生匯出的 <code>math-inquiry-summary.csv</code>，檢視各單元完成度與防呆／反例缺漏警示。</p>
+      <input id="csv-files" type="file" accept=".csv" multiple onchange="parseFiles(this.files)" />
+      <div id="dash-summary" style="margin-top:12px;font-weight:600;"></div>
+      <table>
+        <thead><tr><th>單元</th><th>提交份數</th><th>已完成</th><th>待開始</th><th>缺防呆／反例提醒數</th></tr></thead>
+        <tbody id="dash-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="tent-card">
+        <div style="font-size:12px;font-weight:700;color:#1d4ed8;">國中資優數學探究入口</div>
+        <h2 style="margin:6px 0;">6 單元探究產生器</h2>
+        <p style="font-size:13px;color:#475569;word-break:break-all;">https://chiachi100-ship-it.github.io/jr-math-inquiry-lab/math-inquiry-hub.html</p>
+        <svg id="qr-svg" width="160" height="160" viewBox="0 0 21 21" aria-label="入口示意碼"></svg>
+        <div style="font-size:12px;color:#64748b;margin-top:8px;">平板掃碼或輸入短網址後，完成 Step 04 匯出 JSON / PDF / CSV</div>
+      </div>
+      <div class="no-print" style="text-align:center;">
+        <button onclick="window.print()">列印桌牌</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const UNITS = ["單元 01","單元 02","單元 03","單元 04","單元 05","單元 06"];
+    const KEYWORDS = ["反例","防呆","邊界","退化","0","負數","等號","誤差","補集"];
+    function drawDemoQR(){
+      const svg = document.getElementById('qr-svg');
+      let rects = '';
+      for(let r=0;r<21;r++){
+        for(let c=0;c<21;c++){
+          const finder = (r<7&&c<7)||(r<7&&c>13)||(r>13&&c<7);
+          const on = finder ? (r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4)) : ((r*7+c*13)%5===0);
+          if(on) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`;
+        }
+      }
+      svg.innerHTML = rects;
+    }
+    function parseCSVLine(line){
+      const res = []; let cur = ''; let q = false;
+      for(let i=0;i<line.length;i++){
+        const ch = line[i];
+        if(ch==='"' && line[i+1]==='"'){ cur+='"'; i++; }
+        else if(ch==='"'){ q=!q; }
+        else if(ch===',' && !q){ res.push(cur); cur=''; }
+        else cur+=ch;
+      }
+      res.push(cur); return res;
+    }
+    async function parseFiles(files){
+      const stats = Object.fromEntries(UNITS.map(u=>[u,{total:0,done:0,todo:0,warn:0}]));
+      let students = 0;
+      for(const f of files){
+        students++;
+        const text = (await f.text()).replace(/^\uFEFF/,'');
+        const lines = text.split(/\r?\n/).filter(Boolean).slice(1);
+        for(const ln of lines){
+          const cols = parseCSVLine(ln);
+          const unitCol = cols[2]||'';
+          const status = cols[3]||'';
+          const note = cols[4]||'';
+          const key = UNITS.find(u=>unitCol.includes(u));
+          if(!key) continue;
+          stats[key].total++;
+          if(status.includes('已完成')) stats[key].done++;
+          if(status.includes('待開始')) stats[key].todo++;
+          const hasProof = KEYWORDS.some(k=>note.includes(k));
+          if(note.trim().length < 8 || !hasProof) stats[key].warn++;
+        }
+      }
+      document.getElementById('dash-summary').textContent = `已載入 ${students} 份學生 CSV`;
+      document.getElementById('dash-tbody').innerHTML = UNITS.map(u=>{
+        const s = stats[u];
+        return `<tr><td><strong>${u}</strong></td><td>${s.total}</td><td>${s.done}</td><td>${s.todo}</td><td>${s.warn}</td></tr>`;
+      }).join('');
+    }
+    drawDemoQR();
+  </script>
+</body>
+</html>
