@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>不等式與最佳化：探究與研究計畫產生器</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --warn-bg: #fef2f2;
+      --warn-text: #b91c1c;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--amber);
+      background: var(--amber-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .step-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn strong { display: block; font-size: 12px; }
+    .step-btn span { font-size: 14px; font-weight: 600; }
+    .step-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .step-btn.done {
+      border-color: #a7f3d0;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .panel.active { display: block; }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .topic-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .topic-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .topic-card h3 { margin: 0 0 6px; font-size: 16px; }
+    .topic-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    input[type="range"] { padding: 0; border: none; background: transparent; }
+    textarea { min-height: 78px; resize: vertical; }
+
+    .hint-box {
+      background: var(--teal-soft);
+      border: 1px solid #99f6e4;
+      color: var(--teal);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-top: 14px;
+    }
+
+    .classify-layout {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .pool, .slot {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 120px;
+      background: var(--surface-soft);
+    }
+
+    .slots { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .slot.known { background: var(--primary-soft); border-color: #bfdbfe; }
+    .slot.limit { background: var(--amber-soft); border-color: #fde68a; }
+    .slot.metric { background: var(--violet-soft); border-color: #ddd6fe; }
+
+    .chip {
+      display: inline-block;
+      margin: 4px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      cursor: grab;
+      user-select: none;
+    }
+    .chip.picked {
+      outline: 2px solid var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .tool-box {
+      margin-top: 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--surface-soft);
+    }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 12px;
+      align-items: end;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-item small { display: block; color: var(--muted); font-size: 12px; }
+    .stat-item strong { font-size: 16px; color: var(--primary); }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid #a7f3d0; }
+    .feedback.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fecaca; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      justify-content: space-between;
+    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    button.action {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .card-preview {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      background: #fff;
+    }
+    .card-preview h3 { margin-top: 0; }
+    .meta-row { margin: 8px 0; font-size: 14px; }
+
+    @media (max-width: 840px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+      .classify-layout, .tool-grid, .stat-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .stepper, .actions, .badge, .no-print { display: none !important; }
+      .panel { display: block !important; box-shadow: none; border: none; padding: 0; }
+      #panel-1, #panel-2, #panel-3 { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">國中資優數學｜單元 6：不等式與最佳化</div>
+      <h1>不等式與最佳化：限制條件探索與研究計畫產生器</h1>
+      <p class="subtitle">依循「界定限制 → 條件與目標分類 → 假設與邊界檢核 → 匯出計畫卡」四步驟，檢驗等號條件與端點值。</p>
+    </header>
+
+    <nav class="stepper" aria-label="探究步驟">
+      <button class="step-btn active" data-step="1"><strong>STEP 01</strong><span>問題與限制</span></button>
+      <button class="step-btn" data-step="2"><strong>STEP 02</strong><span>結構分類檢核</span></button>
+      <button class="step-btn" data-step="3"><strong>STEP 03</strong><span>假設與邊界試算</span></button>
+      <button class="step-btn" data-step="4"><strong>STEP 04</strong><span>探究計畫卡</span></button>
+    </nav>
+
+    <!-- STEP 1 -->
+    <section class="panel active" id="panel-1">
+      <h2>01 選擇最佳化題目與縮小規模</h2>
+      <div class="topic-grid" id="topic-grid"></div>
+
+      <label for="custom-topic">自訂探究問題（選填，若填寫將優先採用）</label>
+      <input id="custom-topic" placeholder="例如：在總預算 3000 元下，購買 A、B 教具组合的最大效益" />
+
+      <label for="scale-down">降維／簡化限制策略</label>
+      <input id="scale-down" />
+
+      <div class="hint-box" id="hint-box"></div>
+
+      <div class="actions">
+        <div></div>
+        <div class="btn-group">
+          <button class="action primary" onclick="goStep(2)">下一步：結構分類 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="panel" id="panel-2">
+      <h2>02 區分「預算／容量上限」、「變數限制」與「目標函數」</h2>
+      <p class="subtitle">桌機可直接拖曳卡片；平板或手機可「先點卡片，再點目標槽位」。</p>
+
+      <div class="classify-layout">
+        <div>
+          <label>待分類卡片池</label>
+          <div class="pool" id="card-pool" data-slot="pool"></div>
+        </div>
+        <div class="slots">
+          <div>
+            <label>限制條件／預算或容量上限</label>
+            <div class="slot known" data-slot="known"></div>
+          </div>
+          <div>
+            <label>防呆與邊界檢核（正數／整數／等號）</label>
+            <div class="slot limit" data-slot="limit"></div>
+          </div>
+          <div>
+            <label>目標函數（最大或最小化指標）</label>
+            <div class="slot metric" data-slot="metric"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback" id="classify-feedback"></div>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(1)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="checkClassification()">檢核分類結果</button>
+          <button class="action primary" onclick="goStep(3)">下一步：假設與邊界試算 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="panel" id="panel-3">
+      <h2>03 建構最佳化假設、等號條件與邊界檢核</h2>
+
+      <label for="conjecture">核心假設（建議格式：在限制條件下，當 x, y 滿足……時，目標達最大／最小）</label>
+      <textarea id="conjecture" placeholder="例如：當 x + y = 24 且 x, y > 0 時，xy 在 x = y = 12 達最大值 144。"></textarea>
+
+      <label for="test-cases">內部解與端點值對照</label>
+      <input id="test-cases" placeholder="例如：比較 (1,23)、(6,18)、(12,12) 的乘積" />
+
+      <label for="counter-plan">邊界與等號成立檢核計畫</label>
+      <textarea id="counter-plan" placeholder="例如：確認等號是否可實際達成、是否漏掉整數限制或負值邊界。"></textarea>
+
+      <div class="tool-box">
+        <strong>互動小工具：不等式與最佳化試算器</strong>
+        <div class="tool-grid">
+          <div>
+            <label for="opt-mode">試算模型</label>
+            <select id="opt-mode" onchange="runOptLab()">
+              <option value="amgm">算幾暖身：x + y = S，求 xy 最大</option>
+              <option value="budget">預算分配：120x + 80y ≤ B，求效益</option>
+              <option value="capacity">容量包裝：3x + 5y ≤ C，求總件數</option>
+            </select>
+          </div>
+          <div>
+            <label for="opt-cap">上限值（S / B / C）</label>
+            <input id="opt-cap" type="number" min="10" max="2000" value="24" oninput="runOptLab()" />
+          </div>
+          <div>
+            <label for="opt-x">變數 x：<strong id="opt-x-val">12</strong></label>
+            <input id="opt-x" type="range" min="0" max="24" value="12" oninput="runOptLab()" />
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-item">
+            <small>對應 y 值（或上限餘量）</small>
+            <strong id="opt-y">—</strong>
+          </div>
+          <div class="stat-item">
+            <small>目前目標值</small>
+            <strong id="opt-obj">—</strong>
+          </div>
+          <div class="stat-item">
+            <small>等號／邊界檢核</small>
+            <strong id="opt-check">—</strong>
+          </div>
+        </div>
+
+        <div class="actions" style="margin-top: 12px; justify-content: flex-start;">
+          <button class="action" onclick="syncOptToPlan()">帶入試算與邊界摘要</button>
+        </div>
+      </div>
+
+      <div class="feedback" id="conjecture-feedback"></div>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(2)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="fillSampleConjecture()">套用參考假設</button>
+          <button class="action primary" onclick="goStep(4)">產生探究計畫卡 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="panel" id="panel-4">
+      <h2>04 不等式與最佳化探究計畫卡</h2>
+      <div class="card-preview" id="plan-card"></div>
+
+      <label for="peer-note" class="no-print">同儕／指導教師回饋欄</label>
+      <textarea id="peer-note" class="no-print" placeholder="記錄等號成立條件、可行解區域或需補充的整數限制。"></textarea>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(3)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="copyPlan()">複製計畫文字</button>
+          <button class="action primary" onclick="window.print()">列印／存成 PDF</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOPICS = [
+      {
+        id: "amgm",
+        title: "固定和求最大乘積（算幾暖身）",
+        desc: "在 x + y = S 限制下，探索 xy 的最大值與等號條件。",
+        scale: "先設 S = 12 或 24，比較端點與等分點。",
+        hint: "防呆提醒：確認變數為正數；等號成立時需檢驗是否落在可行解範圍。",
+        sampleConjecture: "當 x, y > 0 且 x + y = S 時，xy ≤ (S/2)²，等號在 x = y 時成立。",
+        sampleCases: "S = 24 時，(12,12)→144、(6,18)→108、(0,24)→0",
+        sampleCounter: "檢驗端點 (0, S) 的退化情形，避免忽略正數條件。",
+        mode: "amgm", cap: 24,
+        cards: [
+          { id: "a1", text: "兩數和 x + y = S 固定", type: "known" },
+          { id: "a2", text: "x, y > 0 且檢驗等號條件", type: "limit" },
+          { id: "a3", text: "乘積 xy 的最大值", type: "metric" },
+          { id: "a4", text: "忽略端點退化為 0", type: "limit" }
+        ]
+      },
+      {
+        id: "budget",
+        title: "班級活動預算分配",
+        desc: "在總預算上限內，比較不同採購組合的效益。",
+        scale: "先以小預算 B = 400 或 1200 測試組合。",
+        hint: "防呆提醒：注意單價與數量整數限制，不可直接套用連續解。",
+        sampleConjecture: "在 120x + 80y ≤ B 下，效益隨高權重項目增加，但需受限於整數與非負條件。",
+        sampleCases: "比較全買 A、全買 B 與混合組合的總效益",
+        sampleCounter: "檢驗剩餘預算是否足夠再加購 1 單位，避免超支。",
+        mode: "budget", cap: 1200,
+        cards: [
+          { id: "b1", text: "總預算上限與單價限制", type: "known" },
+          { id: "b2", text: "購買數量為非負整數", type: "limit" },
+          { id: "b3", text: "總效益函數最大化", type: "metric" },
+          { id: "b4", text: "只看內部解漏掉邊界", type: "limit" }
+        ]
+      },
+      {
+        id: "capacity",
+        title: "箱子容量與裝載最佳化",
+        desc: "在容量上限 C 下，檢驗不同物品配比的總件數。",
+        scale: "先從 2 種體積（3 與 5）與小容量 C = 30 開始。",
+        hint: "防呆提醒：同時檢查餘量與非負限制，避免超過容量上限。",
+        sampleConjecture: "在 3x + 5y ≤ C 下，透過調整 y 的數量可找出最大總件數 x + y。",
+        sampleCases: "C = 30 時比對不同 (x, y) 可行解",
+        sampleCounter: "檢驗超出容量 C 的不可行解，確認邊界等號。",
+        mode: "capacity", cap: 30,
+        cards: [
+          { id: "c1", text: "容量上限與單位占用量", type: "known" },
+          { id: "c2", text: "3x + 5y ≤ C 且 x, y ≥ 0", type: "limit" },
+          { id: "c3", text: "最大裝載總件數 x + y", type: "metric" },
+          { id: "c4", text: "漏看容量上限造成溢位", type: "limit" }
+        ]
+      }
+    ];
+
+    let currentTopic = TOPICS[0];
+    let pickedCardId = null;
+    let cardPlacement = {};
+    let lastOptSummary = "";
+
+    function init() {
+      const grid = document.getElementById("topic-grid");
+      TOPICS.forEach((t) => {
+        const div = document.createElement("div");
+        div.className = "topic-card" + (t.id === currentTopic.id ? " selected" : "");
+        div.innerHTML = `<h3>${t.title}</h3><p>${t.desc}</p>`;
+        div.onclick = () => selectTopic(t.id);
+        grid.appendChild(div);
+      });
+
+      document.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.onclick = () => goStep(Number(btn.dataset.step));
+      });
+
+      setupDragAndClick();
+      applyTopicState();
+    }
+
+    function selectTopic(id) {
+      currentTopic = TOPICS.find((t) => t.id === id);
+      document.querySelectorAll(".topic-card").forEach((el, idx) => {
+        el.classList.toggle("selected", TOPICS[idx].id === id);
+      });
+      applyTopicState();
+    }
+
+    function applyTopicState() {
+      document.getElementById("scale-down").value = currentTopic.scale;
+      document.getElementById("hint-box").textContent = currentTopic.hint;
+      document.getElementById("opt-mode").value = currentTopic.mode;
+      document.getElementById("opt-cap").value = currentTopic.cap;
+
+      const slider = document.getElementById("opt-x");
+      slider.max = currentTopic.cap;
+      slider.value = Math.floor(currentTopic.cap / 2);
+
+      cardPlacement = {};
+      currentTopic.cards.forEach((c) => (cardPlacement[c.id] = "pool"));
+      renderCards();
+      hideFeedback("classify-feedback");
+      runOptLab();
+    }
+
+    function renderCards() {
+      ["pool", "known", "limit", "metric"].forEach((slot) => {
+        document.querySelector(`[data-slot="${slot}"]`).innerHTML = "";
+      });
+
+      currentTopic.cards.forEach((card) => {
+        const chip = document.createElement("div");
+        chip.className = "chip" + (pickedCardId === card.id ? " picked" : "");
+        chip.textContent = card.text;
+        chip.draggable = true;
+        chip.dataset.id = card.id;
+
+        chip.ondragstart = (e) => e.dataTransfer.setData("text/plain", card.id);
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          pickedCardId = pickedCardId === card.id ? null : card.id;
+          renderCards();
+        };
+
+        const targetSlot = cardPlacement[card.id] || "pool";
+        document.querySelector(`[data-slot="${targetSlot}"]`).appendChild(chip);
+      });
+    }
+
+    function setupDragAndClick() {
+      document.querySelectorAll("[data-slot]").forEach((zone) => {
+        zone.ondragover = (e) => e.preventDefault();
+        zone.ondrop = (e) => {
+          e.preventDefault();
+          const id = e.dataTransfer.getData("text/plain");
+          if (id) {
+            cardPlacement[id] = zone.dataset.slot;
+            pickedCardId = null;
+            renderCards();
+          }
+        };
+        zone.onclick = () => {
+          if (pickedCardId) {
+            cardPlacement[pickedCardId] = zone.dataset.slot;
+            pickedCardId = null;
+            renderCards();
+          }
+        };
+      });
+    }
+
+    function checkClassification() {
+      const remaining = Object.values(cardPlacement).filter((s) => s === "pool").length;
+      if (remaining > 0) {
+        showFeedback("classify-feedback", "warn", `還有 ${remaining} 張卡片尚未分類，請先放入對應槽位。`);
+        return false;
+      }
+      const wrong = currentTopic.cards.filter((c) => cardPlacement[c.id] !== c.type);
+      if (wrong.length === 0) {
+        showFeedback("classify-feedback", "ok", "分類完整！限制條件、防呆邊界與目標函數已清楚區分。");
+        return true;
+      }
+      showFeedback("classify-feedback", "warn", `有 ${wrong.length} 張卡片槽位可再調整，請重新檢視邊界與目標。`);
+      return false;
+    }
+
+    function runOptLab() {
+      const mode = document.getElementById("opt-mode").value;
+      const cap = Math.max(1, Number(document.getElementById("opt-cap").value) || 1);
+      const slider = document.getElementById("opt-x");
+      slider.max = cap;
+      const x = Math.min(cap, Math.max(0, Number(slider.value) || 0));
+      document.getElementById("opt-x-val").textContent = x;
+
+      if (mode === "amgm") {
+        const y = cap - x;
+        const prod = x * y;
+        const isEq = Math.abs(x - y) <= 1;
+        document.getElementById("opt-y").textContent = `y = ${y}`;
+        document.getElementById("opt-obj").textContent = `xy = ${prod}`;
+        document.getElementById("opt-check").textContent = x === 0 || y === 0 ? "端點退化(0)" : (isEq ? "接近等號極值" : "未達等號");
+        lastOptSummary = `算幾 (S=${cap})：x=${x}, y=${y}, xy=${prod}`;
+        return;
+      }
+
+      if (mode === "budget") {
+        const y = Math.max(0, Math.floor((cap - 120 * x) / 80));
+        const used = 120 * x + 80 * y;
+        const benefit = 10 * x + 7 * y;
+        document.getElementById("opt-y").textContent = `y=${y}（餘 ${cap - used}）`;
+        document.getElementById("opt-obj").textContent = `效益 ${benefit}`;
+        document.getElementById("opt-check").textContent = used <= cap ? "可行解" : "超支";
+        lastOptSummary = `預算 (B=${cap})：x=${x}, y=${y}, 效益=${benefit}`;
+        return;
+      }
+
+      const y = Math.max(0, Math.floor((cap - 3 * x) / 5));
+      const used = 3 * x + 5 * y;
+      const total = x + y;
+      document.getElementById("opt-y").textContent = `y=${y}（餘 ${cap - used}）`;
+      document.getElementById("opt-obj").textContent = `總件數 ${total}`;
+      document.getElementById("opt-check").textContent = used === cap ? "緊界（滿載）" : "可行解";
+      lastOptSummary = `容量 (C=${cap})：x=${x}, y=${y}, 總件數=${total}`;
+    }
+
+    function syncOptToPlan() {
+      runOptLab();
+      const el = document.getElementById("test-cases");
+      el.value = el.value ? `${el.value}｜${lastOptSummary}` : lastOptSummary;
+      showFeedback("conjecture-feedback", "ok", "已將試算與邊界摘要帶入計畫欄位。");
+    }
+
+    function fillSampleConjecture() {
+      document.getElementById("conjecture").value = currentTopic.sampleConjecture;
+      document.getElementById("test-cases").value = currentTopic.sampleCases;
+      document.getElementById("counter-plan").value = currentTopic.sampleCounter;
+      showFeedback("conjecture-feedback", "ok", "已套用參考假設與邊界檢核計畫。");
+    }
+
+    function showFeedback(id, type, msg) {
+      const el = document.getElementById(id);
+      el.className = `feedback show ${type}`;
+      el.textContent = msg;
+    }
+
+    function hideFeedback(id) {
+      const el = document.getElementById(id);
+      el.className = "feedback";
+      el.textContent = "";
+    }
+
+    function goStep(step) {
+      document.querySelectorAll(".panel").forEach((p, idx) => p.classList.toggle("active", idx + 1 === step));
+      document.querySelectorAll(".step-btn").forEach((b, idx) => {
+        b.classList.toggle("active", idx + 1 === step);
+        if (idx + 1 < step) b.classList.add("done");
+      });
+      if (step === 3) runOptLab();
+      if (step === 4) renderPlanCard();
+    }
+
+    function getPlanText() {
+      const custom = document.getElementById("custom-topic").value.trim();
+      const topicTitle = custom || currentTopic.title;
+      const scale = document.getElementById("scale-down").value.trim();
+      const conjecture = document.getElementById("conjecture").value.trim() || "（尚未填寫）";
+      const cases = document.getElementById("test-cases").value.trim() || "（尚未填寫）";
+      const counter = document.getElementById("counter-plan").value.trim() || "（尚未填寫）";
+      const note = document.getElementById("peer-note").value.trim() || "（尚無回饋）";
+
+      const groupText = (slot) =>
+        currentTopic.cards
+          .filter((c) => cardPlacement[c.id] === slot)
+          .map((c) => c.text)
+          .join("；") || "（未分類）";
+
+      return {
+        topicTitle, scale,
+        known: groupText("known"),
+        limit: groupText("limit"),
+        metric: groupText("metric"),
+        conjecture, cases, counter, note
+      };
+    }
+
+    function renderPlanCard() {
+      const p = getPlanText();
+      document.getElementById("plan-card").innerHTML = `
+        <h3>探究題目：${escapeHtml(p.topicTitle)}</h3>
+        <div class="meta-row"><strong>簡化策略：</strong>${escapeHtml(p.scale)}</div>
+        <div class="meta-row"><strong>限制條件：</strong>${escapeHtml(p.known)}</div>
+        <div class="meta-row"><strong>防呆與邊界：</strong>${escapeHtml(p.limit)}</div>
+        <div class="meta-row"><strong>目標函數：</strong>${escapeHtml(p.metric)}</div>
+        <div class="meta-row"><strong>核心假設：</strong>${escapeHtml(p.conjecture)}</div>
+        <div class="meta-row"><strong>試算與對照：</strong>${escapeHtml(p.cases)}</div>
+        <div class="meta-row"><strong>等號與邊界檢核：</strong>${escapeHtml(p.counter)}</div>
+        <div class="meta-row"><strong>回饋紀錄：</strong>${escapeHtml(p.note)}</div>
+      `;
+    }
+
+    function copyPlan() {
+      const p = getPlanText();
+      const text = [
+        `【不等式與最佳化探究計畫卡】${p.topicTitle}`,
+        `簡化策略：${p.scale}`,
+        `限制條件：${p.known}`,
+        `防呆與邊界：${p.limit}`,
+        `目標函數：${p.metric}`,
+        `核心假設：${p.conjecture}`,
+        `試算與對照：${p.cases}`,
+        `等號與邊界檢核：${p.counter}`,
+        `回饋紀錄：${p.note}`
+      ].join("\n");
+      navigator.clipboard?.writeText(text);
+      alert("已複製最佳化探究計畫卡文字！");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>

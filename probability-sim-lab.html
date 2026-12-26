@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>機率與模擬實驗：探究與研究計畫產生器</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --warn-bg: #fef2f2;
+      --warn-text: #b91c1c;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--teal);
+      background: var(--teal-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .step-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn strong { display: block; font-size: 12px; }
+    .step-btn span { font-size: 14px; font-weight: 600; }
+    .step-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .step-btn.done {
+      border-color: #a7f3d0;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .panel.active { display: block; }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .topic-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .topic-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .topic-card h3 { margin: 0 0 6px; font-size: 16px; }
+    .topic-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+
+    .hint-box {
+      background: var(--teal-soft);
+      border: 1px solid #99f6e4;
+      color: var(--teal);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-top: 14px;
+    }
+
+    .classify-layout {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .pool, .slot {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 120px;
+      background: var(--surface-soft);
+    }
+
+    .slots { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .slot.known { background: var(--primary-soft); border-color: #bfdbfe; }
+    .slot.limit { background: var(--amber-soft); border-color: #fde68a; }
+    .slot.metric { background: var(--violet-soft); border-color: #ddd6fe; }
+
+    .chip {
+      display: inline-block;
+      margin: 4px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      cursor: grab;
+      user-select: none;
+    }
+    .chip.picked {
+      outline: 2px solid var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .tool-box {
+      margin-top: 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--surface-soft);
+    }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-item small { display: block; color: var(--muted); font-size: 12px; }
+    .stat-item strong { font-size: 16px; color: var(--primary); }
+    .bar-wrap {
+      margin-top: 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .bar-track {
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid #a7f3d0; }
+    .feedback.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fecaca; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      justify-content: space-between;
+    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    button.action {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .card-preview {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      background: #fff;
+    }
+    .card-preview h3 { margin-top: 0; }
+    .meta-row { margin: 8px 0; font-size: 14px; }
+
+    @media (max-width: 840px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+      .classify-layout, .tool-grid, .stat-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .stepper, .actions, .badge, .no-print { display: none !important; }
+      .panel { display: block !important; box-shadow: none; border: none; padding: 0; }
+      #panel-1, #panel-2, #panel-3 { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">國中資優數學｜單元 5：機率與模擬實驗</div>
+      <h1>機率與模擬實驗：變因探索與研究計畫產生器</h1>
+      <p class="subtitle">依循「設定實驗 → 變因與限制分類 → 直覺假設與模擬修正 → 匯出計畫卡」四步驟，比較實驗頻率與理論機率。</p>
+    </header>
+
+    <nav class="stepper" aria-label="探究步驟">
+      <button class="step-btn active" data-step="1"><strong>STEP 01</strong><span>實驗選題</span></button>
+      <button class="step-btn" data-step="2"><strong>STEP 02</strong><span>變因分類檢核</span></button>
+      <button class="step-btn" data-step="3"><strong>STEP 03</strong><span>假設與模擬修正</span></button>
+      <button class="step-btn" data-step="4"><strong>STEP 04</strong><span>探究計畫卡</span></button>
+    </nav>
+
+    <!-- STEP 1 -->
+    <section class="panel active" id="panel-1">
+      <h2>01 選擇機率實驗與縮小規模</h2>
+      <div class="topic-grid" id="topic-grid"></div>
+
+      <label for="custom-topic">自訂探究問題（選填，若填寫將優先採用）</label>
+      <input id="custom-topic" placeholder="例如：連續丟擲公正骰子直到出現 6 點，平均需要幾次？" />
+
+      <label for="scale-down">抽樣規模與降維策略</label>
+      <input id="scale-down" />
+
+      <div class="hint-box" id="hint-box"></div>
+
+      <div class="actions">
+        <div></div>
+        <div class="btn-group">
+          <button class="action primary" onclick="goStep(2)">下一步：變因分類 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="panel" id="panel-2">
+      <h2>02 區分「實驗變因」、「假設限制」與「觀察事件」</h2>
+      <p class="subtitle">桌機可直接拖曳卡片；平板或手機可「先點卡片，再點目標槽位」。</p>
+
+      <div class="classify-layout">
+        <div>
+          <label>待分類卡片池</label>
+          <div class="pool" id="card-pool" data-slot="pool"></div>
+        </div>
+        <div class="slots">
+          <div>
+            <label>抽樣與規則變因（可調整設定）</label>
+            <div class="slot known" data-slot="known"></div>
+          </div>
+          <div>
+            <label>防呆與偏差限制（樣本數／獨立性）</label>
+            <div class="slot limit" data-slot="limit"></div>
+          </div>
+          <div>
+            <label>觀察事件與收斂指標</label>
+            <div class="slot metric" data-slot="metric"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback" id="classify-feedback"></div>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(1)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="checkClassification()">檢核分類結果</button>
+          <button class="action primary" onclick="goStep(3)">下一步：假設與模擬修正 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="panel" id="panel-3">
+      <h2>03 先寫直覺假設，再跑模擬並記錄修正</h2>
+
+      <label for="conjecture">直覺假設（模擬前先填寫）</label>
+      <textarea id="conjecture" placeholder="例如：丟 3 次硬幣出現全同面的機率約為 0.25，隨次數增加會接近理論值。"></textarea>
+
+      <label for="test-cases">小樣本與大樣本對照紀錄</label>
+      <input id="test-cases" placeholder="例如：N = 100 波動較大；N = 5000 接近理論值" />
+
+      <label for="counter-plan">偏差與修正假設（若頻率偏離理論值，可能是樣本數不足或規則有誤？）</label>
+      <textarea id="counter-plan" placeholder="例如：先加大抽樣次數檢驗是否收斂；若仍偏離，重新檢查事件定義與補集計算。"></textarea>
+
+      <div class="tool-box">
+        <strong>互動小工具：蒙地卡羅模擬器</strong>
+        <div class="tool-grid">
+          <div>
+            <label for="sim-mode">模擬實驗</label>
+            <select id="sim-mode" onchange="runSim()">
+              <option value="coin3">3 次硬幣全同面（理論 0.250）</option>
+              <option value="birthday">23 人至少 2 同日（理論 0.507）</option>
+              <option value="pi">圓內投點估 π/4（理論 0.785）</option>
+            </select>
+          </div>
+          <div>
+            <label for="sim-trials">抽樣次數 N</label>
+            <select id="sim-trials">
+              <option value="100">100 次（看波動）</option>
+              <option value="1000" selected>1,000 次</option>
+              <option value="5000">5,000 次（看收斂）</option>
+            </select>
+          </div>
+          <div>
+            <button class="action primary" style="width:100%;" onclick="runSim()">執行模擬</button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-item">
+            <small>模擬頻率</small>
+            <strong id="sim-freq">—</strong>
+          </div>
+          <div class="stat-item">
+            <small>理論機率參考</small>
+            <strong id="sim-theo">—</strong>
+          </div>
+          <div class="stat-item">
+            <small>絕對誤差</small>
+            <strong id="sim-err">—</strong>
+          </div>
+        </div>
+
+        <div class="bar-wrap">
+          <div style="font-size:13px;color:var(--muted);" id="sim-desc">尚未執行模擬。</div>
+          <div class="bar-track"><div class="bar-fill" id="sim-bar"></div></div>
+        </div>
+
+        <div class="actions" style="margin-top: 12px; justify-content: flex-start;">
+          <button class="action" onclick="syncSimToPlan()">帶入模擬與修正摘要</button>
+        </div>
+      </div>
+
+      <div class="feedback" id="conjecture-feedback"></div>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(2)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="fillSampleConjecture()">套用參考假設</button>
+          <button class="action primary" onclick="goStep(4)">產生探究計畫卡 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="panel" id="panel-4">
+      <h2>04 機率與模擬探究計畫卡</h2>
+      <div class="card-preview" id="plan-card"></div>
+
+      <label for="peer-note" class="no-print">同儕／指導教師回饋欄</label>
+      <textarea id="peer-note" class="no-print" placeholder="記錄補集事件拆解、樣本數建議或需修正的模型假設。"></textarea>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(3)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="copyPlan()">複製計畫文字</button>
+          <button class="action primary" onclick="window.print()">列印／存成 PDF</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOPICS = [
+      {
+        id: "coin3",
+        title: "公平硬幣連續 3 次全同面",
+        desc: "比較小樣本波動與大數法則收斂情形。",
+        scale: "先跑 N = 100 觀察起伏，再提升到 N = 5000。",
+        hint: "防呆提醒：短序列常出現「連正或連反」的錯覺，不能直接推翻公平性。",
+        sampleConjecture: "擲 3 次公正硬幣出現全正或全反的機率為 2/8 = 0.25，隨 N 增大頻率會靠近 0.25。",
+        sampleCases: "N = 100 vs N = 5000 的頻率對照",
+        sampleCounter: "若偏差大於 0.05，先檢查 N 是否太小，再確認硬幣是否獨立。",
+        mode: "coin3", theo: 0.25,
+        cards: [
+          { id: "c1", text: "抽樣次數 N 與硬幣獨立性", type: "known" },
+          { id: "c2", text: "區分小樣本波動與模型錯誤", type: "limit" },
+          { id: "c3", text: "模擬頻率與理論值誤差", type: "metric" },
+          { id: "c4", text: "把 N=20 結果當一般結論", type: "limit" }
+        ]
+      },
+      {
+        id: "birthday",
+        title: "23 人班級生日巧合率",
+        desc: "以模擬驗證反直覺的碰撞機率（約 50.7%）。",
+        scale: "先用 5 人、10 人測試，再擴充到 23 人（假設 365 天均勻）。",
+        hint: "防呆提醒：用補集「全員不同日」檢核，避免誤算成「指定某天同日」。",
+        sampleConjecture: "23 人中至少 2 人同日的機率約 0.507，高於多數人直覺的較低估計。",
+        sampleCases: "23 人模擬碰撞率與 1 - 365P23 / 365^23 比對",
+        sampleCounter: "檢驗是否忽略閏年或生日非均勻分佈的現實限制。",
+        mode: "birthday", theo: 1 - exactBirthdayComplement(23),
+        cards: [
+          { id: "b1", text: "人數 23 與 365 天均勻假設", type: "known" },
+          { id: "b2", text: "排除閏年與指定日期混淆", type: "limit" },
+          { id: "b3", text: "至少 2 人同日頻率", type: "metric" },
+          { id: "b4", text: "用 23/365 誤算碰撞率", type: "limit" }
+        ]
+      },
+      {
+        id: "pi",
+        title: "圓內投點估計 π/4",
+        desc: "用幾何機率模擬面積比，觀察收斂速度。",
+        scale: "先比較 N = 100 與 N = 5000 的落點比例。",
+        hint: "防呆提醒：確認投點均勻分佈在 [0,1]×[0,1] 正方形內。",
+        sampleConjecture: "單位正方形內均勻投點落在四分之一圓內的比例會收斂至 π/4 ≈ 0.785。",
+        sampleCases: "N = 1000 與 N = 5000 估算 π 值對照",
+        sampleCounter: "若估算偏差持續偏大，檢驗亂數範圍與半徑判斷條件。",
+        mode: "pi", theo: Math.PI / 4,
+        cards: [
+          { id: "p1", text: "均勻投點數 N 與區域邊界", type: "known" },
+          { id: "p2", text: "確保座標均勻且邊界一致", type: "limit" },
+          { id: "p3", text: "圓內比例與 π 估算誤差", type: "metric" },
+          { id: "p4", text: "忽略投點收斂速度慢", type: "limit" }
+        ]
+      }
+    ];
+
+    function exactBirthdayComplement(k) {
+      let prod = 1;
+      for (let i = 0; i < k; i++) prod *= (365 - i) / 365;
+      return prod;
+    }
+
+    let currentTopic = TOPICS[0];
+    let pickedCardId = null;
+    let cardPlacement = {};
+    let lastSimSummary = "";
+
+    function init() {
+      const grid = document.getElementById("topic-grid");
+      TOPICS.forEach((t) => {
+        const div = document.createElement("div");
+        div.className = "topic-card" + (t.id === currentTopic.id ? " selected" : "");
+        div.innerHTML = `<h3>${t.title}</h3><p>${t.desc}</p>`;
+        div.onclick = () => selectTopic(t.id);
+        grid.appendChild(div);
+      });
+
+      document.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.onclick = () => goStep(Number(btn.dataset.step));
+      });
+
+      setupDragAndClick();
+      applyTopicState();
+    }
+
+    function selectTopic(id) {
+      currentTopic = TOPICS.find((t) => t.id === id);
+      document.querySelectorAll(".topic-card").forEach((el, idx) => {
+        el.classList.toggle("selected", TOPICS[idx].id === id);
+      });
+      applyTopicState();
+    }
+
+    function applyTopicState() {
+      document.getElementById("scale-down").value = currentTopic.scale;
+      document.getElementById("hint-box").textContent = currentTopic.hint;
+      document.getElementById("sim-mode").value = currentTopic.mode;
+
+      cardPlacement = {};
+      currentTopic.cards.forEach((c) => (cardPlacement[c.id] = "pool"));
+      renderCards();
+      hideFeedback("classify-feedback");
+      runSim();
+    }
+
+    function renderCards() {
+      ["pool", "known", "limit", "metric"].forEach((slot) => {
+        document.querySelector(`[data-slot="${slot}"]`).innerHTML = "";
+      });
+
+      currentTopic.cards.forEach((card) => {
+        const chip = document.createElement("div");
+        chip.className = "chip" + (pickedCardId === card.id ? " picked" : "");
+        chip.textContent = card.text;
+        chip.draggable = true;
+        chip.dataset.id = card.id;
+
+        chip.ondragstart = (e) => e.dataTransfer.setData("text/plain", card.id);
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          pickedCardId = pickedCardId === card.id ? null : card.id;
+          renderCards();
+        };
+
+        const targetSlot = cardPlacement[card.id] || "pool";
+        document.querySelector(`[data-slot="${targetSlot}"]`).appendChild(chip);
+      });
+    }
+
+    function setupDragAndClick() {
+      document.querySelectorAll("[data-slot]").forEach((zone) => {
+        zone.ondragover = (e) => e.preventDefault();
+        zone.ondrop = (e) => {
+          e.preventDefault();
+          const id = e.dataTransfer.getData("text/plain");
+          if (id) {
+            cardPlacement[id] = zone.dataset.slot;
+            pickedCardId = null;
+            renderCards();
+          }
+        };
+        zone.onclick = () => {
+          if (pickedCardId) {
+            cardPlacement[pickedCardId] = zone.dataset.slot;
+            pickedCardId = null;
+            renderCards();
+          }
+        };
+      });
+    }
+
+    function checkClassification() {
+      const remaining = Object.values(cardPlacement).filter((s) => s === "pool").length;
+      if (remaining > 0) {
+        showFeedback("classify-feedback", "warn", `還有 ${remaining} 張卡片尚未分類，請先放入對應槽位。`);
+        return false;
+      }
+      const wrong = currentTopic.cards.filter((c) => cardPlacement[c.id] !== c.type);
+      if (wrong.length === 0) {
+        showFeedback("classify-feedback", "ok", "分類完整！變因、限制與收斂指標已清楚區分。");
+        return true;
+      }
+      showFeedback("classify-feedback", "warn", `有 ${wrong.length} 張卡片槽位可再調整，請重新檢視防呆與指標。`);
+      return false;
+    }
+
+    function runSim() {
+      const mode = document.getElementById("sim-mode").value;
+      const N = Number(document.getElementById("sim-trials").value) || 1000;
+      let hits = 0;
+      let theo = 0.25;
+
+      if (mode === "coin3") {
+        theo = 0.25;
+        for (let i = 0; i < N; i++) {
+          const a = Math.random() < 0.5 ? 1 : 0;
+          const b = Math.random() < 0.5 ? 1 : 0;
+          const c = Math.random() < 0.5 ? 1 : 0;
+          if (a === b && b === c) hits++;
+        }
+      } else if (mode === "birthday") {
+        theo = 1 - exactBirthdayComplement(23);
+        for (let i = 0; i < N; i++) {
+          const seen = new Set();
+          let dup = false;
+          for (let j = 0; j < 23; j++) {
+            const d = Math.floor(Math.random() * 365);
+            if (seen.has(d)) { dup = true; break; }
+            seen.add(d);
+          }
+          if (dup) hits++;
+        }
+      } else {
+        theo = Math.PI / 4;
+        for (let i = 0; i < N; i++) {
+          const x = Math.random();
+          const y = Math.random();
+          if (x * x + y * y <= 1) hits++;
+        }
+      }
+
+      const freq = hits / N;
+      const err = Math.abs(freq - theo);
+
+      document.getElementById("sim-freq").textContent = freq.toFixed(3);
+      document.getElementById("sim-theo").textContent = theo.toFixed(3);
+      document.getElementById("sim-err").textContent = err.toFixed(3);
+      document.getElementById("sim-bar").style.width = `${Math.min(100, freq * 100).toFixed(1)}%`;
+
+      const extra = mode === "pi" ? `（估算 π ≈ ${(freq * 4).toFixed(3)}）` : "";
+      document.getElementById("sim-desc").textContent =
+        `N = ${N} 次中命中 ${hits} 次，頻率 ${freq.toFixed(3)}、理論 ${theo.toFixed(3)}、誤差 ${err.toFixed(3)}${extra}。`;
+      lastSimSummary = `模擬 (${mode}, N=${N})：頻率 ${freq.toFixed(3)} vs 理論 ${theo.toFixed(3)}，誤差 ${err.toFixed(3)}${extra}`;
+    }
+
+    function syncSimToPlan() {
+      const el = document.getElementById("test-cases");
+      el.value = el.value ? `${el.value}｜${lastSimSummary}` : lastSimSummary;
+      showFeedback("conjecture-feedback", "ok", "已將模擬頻率與誤差摘要帶入計畫欄位。");
+    }
+
+    function fillSampleConjecture() {
+      document.getElementById("conjecture").value = currentTopic.sampleConjecture;
+      document.getElementById("test-cases").value = currentTopic.sampleCases;
+      document.getElementById("counter-plan").value = currentTopic.sampleCounter;
+      showFeedback("conjecture-feedback", "ok", "已套用參考假設與修正計畫。");
+    }
+
+    function showFeedback(id, type, msg) {
+      const el = document.getElementById(id);
+      el.className = `feedback show ${type}`;
+      el.textContent = msg;
+    }
+
+    function hideFeedback(id) {
+      const el = document.getElementById(id);
+      el.className = "feedback";
+      el.textContent = "";
+    }
+
+    function goStep(step) {
+      document.querySelectorAll(".panel").forEach((p, idx) => p.classList.toggle("active", idx + 1 === step));
+      document.querySelectorAll(".step-btn").forEach((b, idx) => {
+        b.classList.toggle("active", idx + 1 === step);
+        if (idx + 1 < step) b.classList.add("done");
+      });
+      if (step === 4) renderPlanCard();
+    }
+
+    function getPlanText() {
+      const custom = document.getElementById("custom-topic").value.trim();
+      const topicTitle = custom || currentTopic.title;
+      const scale = document.getElementById("scale-down").value.trim();
+      const conjecture = document.getElementById("conjecture").value.trim() || "（尚未填寫）";
+      const cases = document.getElementById("test-cases").value.trim() || "（尚未填寫）";
+      const counter = document.getElementById("counter-plan").value.trim() || "（尚未填寫）";
+      const note = document.getElementById("peer-note").value.trim() || "（尚無回饋）";
+
+      const groupText = (slot) =>
+        currentTopic.cards
+          .filter((c) => cardPlacement[c.id] === slot)
+          .map((c) => c.text)
+          .join("；") || "（未分類）";
+
+      return {
+        topicTitle, scale,
+        known: groupText("known"),
+        limit: groupText("limit"),
+        metric: groupText("metric"),
+        conjecture, cases, counter, note
+      };
+    }
+
+    function renderPlanCard() {
+      const p = getPlanText();
+      document.getElementById("plan-card").innerHTML = `
+        <h3>探究題目：${escapeHtml(p.topicTitle)}</h3>
+        <div class="meta-row"><strong>抽樣與降維：</strong>${escapeHtml(p.scale)}</div>
+        <div class="meta-row"><strong>實驗變因：</strong>${escapeHtml(p.known)}</div>
+        <div class="meta-row"><strong>防呆與限制：</strong>${escapeHtml(p.limit)}</div>
+        <div class="meta-row"><strong>觀察與收斂指標：</strong>${escapeHtml(p.metric)}</div>
+        <div class="meta-row"><strong>直覺假設：</strong>${escapeHtml(p.conjecture)}</div>
+        <div class="meta-row"><strong>模擬對照紀錄：</strong>${escapeHtml(p.cases)}</div>
+        <div class="meta-row"><strong>偏差與修正計畫：</strong>${escapeHtml(p.counter)}</div>
+        <div class="meta-row"><strong>回饋紀錄：</strong>${escapeHtml(p.note)}</div>
+      `;
+    }
+
+    function copyPlan() {
+      const p = getPlanText();
+      const text = [
+        `【機率模擬探究計畫卡】${p.topicTitle}`,
+        `抽樣與降維：${p.scale}`,
+        `實驗變因：${p.known}`,
+        `防呆與限制：${p.limit}`,
+        `觀察與收斂指標：${p.metric}`,
+        `直覺假設：${p.conjecture}`,
+        `模擬對照紀錄：${p.cases}`,
+        `偏差與修正計畫：${p.counter}`,
+        `回饋紀錄：${p.note}`
+      ].join("\n");
+      navigator.clipboard?.writeText(text);
+      alert("已複製機率模擬探究計畫卡文字！");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>

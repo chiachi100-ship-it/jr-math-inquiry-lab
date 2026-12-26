@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>幾何變換與極值：探究與研究計畫產生器</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --warn-bg: #fef2f2;
+      --warn-text: #b91c1c;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--teal);
+      background: var(--teal-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .step-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn strong { display: block; font-size: 12px; }
+    .step-btn span { font-size: 14px; font-weight: 600; }
+    .step-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .step-btn.done {
+      border-color: #a7f3d0;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .panel.active { display: block; }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .topic-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .topic-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .topic-card h3 { margin: 0 0 6px; font-size: 16px; }
+    .topic-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    input[type="range"] { padding: 0; border: none; background: transparent; }
+    textarea { min-height: 78px; resize: vertical; }
+
+    .hint-box {
+      background: var(--teal-soft);
+      border: 1px solid #99f6e4;
+      color: var(--teal);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-top: 14px;
+    }
+
+    .classify-layout {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .pool, .slot {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 120px;
+      background: var(--surface-soft);
+    }
+
+    .slots { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .slot.known { background: var(--primary-soft); border-color: #bfdbfe; }
+    .slot.limit { background: var(--amber-soft); border-color: #fde68a; }
+    .slot.metric { background: var(--violet-soft); border-color: #ddd6fe; }
+
+    .chip {
+      display: inline-block;
+      margin: 4px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      cursor: grab;
+      user-select: none;
+    }
+    .chip.picked {
+      outline: 2px solid var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .tool-box {
+      margin-top: 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--surface-soft);
+    }
+    .geo-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      margin-top: 12px;
+      align-items: start;
+    }
+    .canvas-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    svg { width: 100%; height: auto; display: block; border-radius: 8px; background: #fafcff; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat-item small { display: block; color: var(--muted); font-size: 12px; }
+    .stat-item strong { font-size: 16px; color: var(--primary); }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid #a7f3d0; }
+    .feedback.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fecaca; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      justify-content: space-between;
+    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    button.action {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .card-preview {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      background: #fff;
+    }
+    .card-preview h3 { margin-top: 0; }
+    .meta-row { margin: 8px 0; font-size: 14px; }
+
+    @media (max-width: 840px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+      .classify-layout, .geo-layout { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .stepper, .actions, .badge, .no-print { display: none !important; }
+      .panel { display: block !important; box-shadow: none; border: none; padding: 0; }
+      #panel-1, #panel-2, #panel-3 { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">國中資優數學｜單元 2：幾何變換與極值</div>
+      <h1>幾何變換與極值：變因／構型探索與研究計畫產生器</h1>
+      <p class="subtitle">依循「縮小規模 → 不變量與變因分類 → 猜想與邊界檢核 → 匯出計畫卡」四步驟，搭配即時幾何極值實驗室。</p>
+    </header>
+
+    <nav class="stepper" aria-label="探究步驟">
+      <button class="step-btn active" data-step="1"><strong>STEP 01</strong><span>選題與降維</span></button>
+      <button class="step-btn" data-step="2"><strong>STEP 02</strong><span>變因與不變量分類</span></button>
+      <button class="step-btn" data-step="3"><strong>STEP 03</strong><span>極值猜想與實驗</span></button>
+      <button class="step-btn" data-step="4"><strong>STEP 04</strong><span>探究計畫卡</span></button>
+    </nav>
+
+    <!-- STEP 1 -->
+    <section class="panel active" id="panel-1">
+      <h2>01 選擇幾何探究題目與縮小規模</h2>
+      <div class="topic-grid" id="topic-grid"></div>
+
+      <label for="custom-topic">自訂探究問題（選填，若填寫將優先採用）</label>
+      <input id="custom-topic" placeholder="例如：在固定圓內接三角形中，哪一種形狀面積最大？" />
+
+      <label for="scale-down">降維／縮小規模策略</label>
+      <input id="scale-down" />
+
+      <div class="hint-box" id="hint-box"></div>
+
+      <div class="actions">
+        <div></div>
+        <div class="btn-group">
+          <button class="action primary" onclick="goStep(2)">下一步：變因分類 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="panel" id="panel-2">
+      <h2>02 區分「不變量／固定條件」、「可變參數」與「極值目標」</h2>
+      <p class="subtitle">桌機可直接拖曳卡片；平板或手機可「先點卡片，再點目標槽位」。</p>
+
+      <div class="classify-layout">
+        <div>
+          <label>待分類卡片池</label>
+          <div class="pool" id="card-pool" data-slot="pool"></div>
+        </div>
+        <div class="slots">
+          <div>
+            <label>已知條件／不變量（固定邊界或對稱軸）</label>
+            <div class="slot known" data-slot="known"></div>
+          </div>
+          <div>
+            <label>限制條件／邊界防呆（退化情形與定義域）</label>
+            <div class="slot limit" data-slot="limit"></div>
+          </div>
+          <div>
+            <label>測量指標／極值目標（最大值或最小值）</label>
+            <div class="slot metric" data-slot="metric"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback" id="classify-feedback"></div>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(1)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="checkClassification()">檢核分類結果</button>
+          <button class="action primary" onclick="goStep(3)">下一步：極值猜想與實驗 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="panel" id="panel-3">
+      <h2>03 建構極值猜想、邊界檢核與互動實驗</h2>
+
+      <label for="conjecture">核心猜想（建議格式：當可變參數在……構型時，測量值達最大／最小）</label>
+      <textarea id="conjecture" placeholder="例如：當 P 點位於 A 對直線 L 的鏡射點 A' 與 B 連線的交點時，AP + PB 最短。"></textarea>
+
+      <label for="test-cases">特例與極端位置紀錄</label>
+      <input id="test-cases" placeholder="例如：測試端點、對稱點與一般位置" />
+
+      <label for="counter-plan">邊界與退化檢核計畫（若參數逼近極端值會發生什麼事？）</label>
+      <textarea id="counter-plan" placeholder="例如：檢驗矩形邊長趨近 0 的退化情形，或檢查鏡射是否跨過限制線段。"></textarea>
+
+      <div class="tool-box">
+        <strong>互動實驗室：幾何極值即時模擬</strong>
+        <div class="geo-layout">
+          <div class="canvas-card">
+            <svg id="geo-svg" viewBox="0 0 460 260" role="img" aria-label="幾何極值模擬圖"></svg>
+          </div>
+          <div>
+            <label for="param-slider">可調整參數 <span id="param-label">x</span>：<strong id="param-value">50</strong></label>
+            <input id="param-slider" type="range" min="5" max="95" value="50" oninput="renderGeoLab()" />
+
+            <div class="stat-grid">
+              <div class="stat-item">
+                <small id="metric-name">目前測量值</small>
+                <strong id="metric-current">—</strong>
+              </div>
+              <div class="stat-item">
+                <small id="extremum-name">理論極值參考</small>
+                <strong id="extremum-best">—</strong>
+              </div>
+            </div>
+
+            <div class="hint-box" id="geo-note" style="margin-top: 10px; font-size: 13px;"></div>
+
+            <div class="actions" style="margin-top: 12px; justify-content: flex-start;">
+              <button class="action" onclick="jumpToOptimum()">跳至理論極值位置</button>
+              <button class="action" onclick="syncGeoToPlan()">帶入實驗紀錄</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback" id="conjecture-feedback"></div>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(2)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="fillSampleConjecture()">套用參考猜想</button>
+          <button class="action primary" onclick="goStep(4)">產生探究計畫卡 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="panel" id="panel-4">
+      <h2>04 幾何探究計畫卡</h2>
+      <div class="card-preview" id="plan-card"></div>
+
+      <label for="peer-note" class="no-print">同儕／指導教師回饋欄</label>
+      <textarea id="peer-note" class="no-print" placeholder="記錄證明的幾何變換切入點（如軸對稱、展開圖、不等式）或需補充的邊界條件。"></textarea>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(3)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="copyPlan()">複製計畫文字</button>
+          <button class="action primary" onclick="window.print()">列印／存成 PDF</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOPICS = [
+      {
+        id: "reflection",
+        title: "同側兩點到直線的最短路徑",
+        desc: "利用鏡射對稱將折線轉為直線段，找出最小路徑。",
+        scale: "先固定 A、B 與直線 L，只移動 P 點位置觀察 AP + PB。",
+        hint: "防呆提醒：確認 A、B 在直線同側；若交點落在線段外，需檢查題目是否限制 P 必須在線段上。",
+        sampleConjecture: "當 P 為 A'B 與直線 L 的交點（A' 為 A 對 L 的對稱點）時，AP + PB 達到最小值。",
+        sampleCases: "比較 P 偏左、偏右與對稱交點時的折線總長",
+        sampleCounter: "檢驗 P 靠近邊界時的退化情形，並確認三角形兩邊和大於第三邊。",
+        sliderLabel: "P 點橫向位置 (%)",
+        min: 5, max: 95, opt: 62,
+        metricName: "折線總長 AP + PB",
+        extremumName: "最短路徑（最小值）",
+        geoNote: "虛線為 A 的鏡射點 A'；當三點 A'、P、B 共線時路徑最短。",
+        cards: [
+          { id: "r1", text: "直線 L 與定點 A、B 的位置", type: "known" },
+          { id: "r2", text: "P 需落在指定線段範圍內", type: "limit" },
+          { id: "r3", text: "折線總長 AP + PB 的最小值", type: "metric" },
+          { id: "r4", text: "誤把垂足當作最短路徑交點", type: "limit" }
+        ]
+      },
+      {
+        id: "rect-area",
+        title: "固定周長矩形的最大面積",
+        desc: "探索周長固定時，長與寬的變化如何影響面積。",
+        scale: "先設半周長為 20（如 1+19, 2+18, ..., 10+10），觀察面積變化。",
+        hint: "防呆提醒：注意「固定周長」與「固定面積」不同；邊長趨近 0 時會退化成線段。",
+        sampleConjecture: "在周長固定的矩形中，當長等於寬（正方形）時，面積達到最大值。",
+        sampleCases: "長寬 (2,18)→36、(5,15)→75、(10,10)→100",
+        sampleCounter: "檢驗邊長為 0.1 或 0 的退化矩形，確認面積不會出現負值。",
+        sliderLabel: "矩形寬度比例 (%)",
+        min: 5, max: 95, opt: 50,
+        metricName: "矩形面積（半周長=20）",
+        extremumName: "正方形最大面積",
+        geoNote: "半周長固定為 20 時，越接近 10 × 10（正方形），面積越接近 100。",
+        cards: [
+          { id: "a1", text: "矩形周長維持定值", type: "known" },
+          { id: "a2", text: "邊長需大於 0（避免退化）", type: "limit" },
+          { id: "a3", text: "面積的最大值與對應長寬比", type: "metric" },
+          { id: "a4", text: "把固定面積結論套用至周長", type: "limit" }
+        ]
+      },
+      {
+        id: "unfold-path",
+        title: "立體展開圖上的最短路徑",
+        desc: "將長方體表面展開成平面，比較不同展開方式的路徑長。",
+        scale: "先從 2 個相鄰面展開成平面矩形，再推廣到跨稜連線。",
+        hint: "防呆提醒：不同展開圖可能對應不同最短候選，需比較所有合法面展開。",
+        sampleConjecture: "在展開平面上連接起點與終點的直線段，即為該展開下的最短表面路徑。",
+        sampleCases: "比較展開方式 A 與展開方式 B 的對角線長度",
+        sampleCounter: "檢查連線是否穿過非相鄰面或超出邊界限制。",
+        sliderLabel: "稜線交點位置 (%)",
+        min: 10, max: 90, opt: 45,
+        metricName: "展開面連線長度",
+        extremumName: "最短候選長度",
+        geoNote: "透過拖曳交點觀察折線與直線的差異，提醒多展開圖比對。",
+        cards: [
+          { id: "u1", text: "長方體尺寸與起終點位置", type: "known" },
+          { id: "u2", text: "展開面需保持連通且合法", type: "limit" },
+          { id: "u3", text: "表面最短路徑長度", type: "metric" },
+          { id: "u4", text: "只看單一展開圖就下定論", type: "limit" }
+        ]
+      }
+    ];
+
+    let currentTopic = TOPICS[0];
+    let pickedCardId = null;
+    let cardPlacement = {};
+    let lastGeoSummary = "";
+
+    function init() {
+      const grid = document.getElementById("topic-grid");
+      TOPICS.forEach((t) => {
+        const div = document.createElement("div");
+        div.className = "topic-card" + (t.id === currentTopic.id ? " selected" : "");
+        div.innerHTML = `<h3>${t.title}</h3><p>${t.desc}</p>`;
+        div.onclick = () => selectTopic(t.id);
+        grid.appendChild(div);
+      });
+
+      document.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.onclick = () => goStep(Number(btn.dataset.step));
+      });
+
+      setupDragAndClick();
+      applyTopicState();
+    }
+
+    function selectTopic(id) {
+      currentTopic = TOPICS.find((t) => t.id === id);
+      document.querySelectorAll(".topic-card").forEach((el, idx) => {
+        el.classList.toggle("selected", TOPICS[idx].id === id);
+      });
+      applyTopicState();
+    }
+
+    function applyTopicState() {
+      document.getElementById("scale-down").value = currentTopic.scale;
+      document.getElementById("hint-box").textContent = currentTopic.hint;
+      document.getElementById("param-label").textContent = currentTopic.sliderLabel;
+      document.getElementById("metric-name").textContent = currentTopic.metricName;
+      document.getElementById("extremum-name").textContent = currentTopic.extremumName;
+      document.getElementById("geo-note").textContent = currentTopic.geoNote;
+
+      const slider = document.getElementById("param-slider");
+      slider.min = currentTopic.min;
+      slider.max = currentTopic.max;
+      slider.value = currentTopic.min + 15;
+
+      cardPlacement = {};
+      currentTopic.cards.forEach((c) => (cardPlacement[c.id] = "pool"));
+      renderCards();
+      hideFeedback("classify-feedback");
+      renderGeoLab();
+    }
+
+    function renderCards() {
+      ["pool", "known", "limit", "metric"].forEach((slot) => {
+        document.querySelector(`[data-slot="${slot}"]`).innerHTML = "";
+      });
+
+      currentTopic.cards.forEach((card) => {
+        const chip = document.createElement("div");
+        chip.className = "chip" + (pickedCardId === card.id ? " picked" : "");
+        chip.textContent = card.text;
+        chip.draggable = true;
+        chip.dataset.id = card.id;
+
+        chip.ondragstart = (e) => e.dataTransfer.setData("text/plain", card.id);
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          pickedCardId = pickedCardId === card.id ? null : card.id;
+          renderCards();
+        };
+
+        const targetSlot = cardPlacement[card.id] || "pool";
+        document.querySelector(`[data-slot="${targetSlot}"]`).appendChild(chip);
+      });
+    }
+
+    function setupDragAndClick() {
+      document.querySelectorAll("[data-slot]").forEach((zone) => {
+        zone.ondragover = (e) => e.preventDefault();
+        zone.ondrop = (e) => {
+          e.preventDefault();
+          const id = e.dataTransfer.getData("text/plain");
+          if (id) {
+            cardPlacement[id] = zone.dataset.slot;
+            pickedCardId = null;
+            renderCards();
+          }
+        };
+        zone.onclick = () => {
+          if (pickedCardId) {
+            cardPlacement[pickedCardId] = zone.dataset.slot;
+            pickedCardId = null;
+            renderCards();
+          }
+        };
+      });
+    }
+
+    function checkClassification() {
+      const remaining = Object.values(cardPlacement).filter((s) => s === "pool").length;
+      if (remaining > 0) {
+        showFeedback("classify-feedback", "warn", `還有 ${remaining} 張卡片尚未分類，請先放入對應槽位。`);
+        return false;
+      }
+      const wrong = currentTopic.cards.filter((c) => cardPlacement[c.id] !== c.type);
+      if (wrong.length === 0) {
+        showFeedback("classify-feedback", "ok", "分類完整！不變量、邊界限制與極值目標已清楚區分。");
+        return true;
+      }
+      showFeedback("classify-feedback", "warn", `有 ${wrong.length} 張卡片槽位可再調整，請重新檢視防呆與目標。`);
+      return false;
+    }
+
+    function renderGeoLab() {
+      const t = Number(document.getElementById("param-slider").value);
+      document.getElementById("param-value").textContent = `${t}%`;
+      const svg = document.getElementById("geo-svg");
+
+      if (currentTopic.id === "rect-area") {
+        const halfP = 20;
+        const w = (halfP * t) / 100;
+        const h = halfP - w;
+        const area = w * h;
+        const boxW = Math.max(20, w * 13);
+        const boxH = Math.max(20, h * 7);
+        const x = (460 - boxW) / 2;
+        const y = (260 - boxH) / 2;
+
+        svg.innerHTML = `
+          <rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.5" rx="4" />
+          <text x="230" y="28" text-anchor="middle" fill="#0f172a" font-size="13">半周長 = 20｜w = ${w.toFixed(1)}, h = ${h.toFixed(1)}</text>
+        `;
+        document.getElementById("metric-current").textContent = area.toFixed(1);
+        document.getElementById("extremum-best").textContent = "100.0 (10×10)";
+        lastGeoSummary = `w=${w.toFixed(1)}, h=${h.toFixed(1)}, 面積=${area.toFixed(1)}（最佳 100）`;
+        return;
+      }
+
+      const Ax = 90, Ay = 85;
+      const Bx = 370, By = 115;
+      const Ly = 185;
+      const Px = 40 + (t / 100) * 380;
+      const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+      const total = dist(Ax, Ay, Px, Ly) + dist(Px, Ly, Bx, By);
+      const AyMirror = 2 * Ly - Ay;
+      const minLen = dist(Ax, AyMirror, Bx, By);
+
+      svg.innerHTML = `
+        <line x1="20" y1="${Ly}" x2="440" y2="${Ly}" stroke="#0f766e" stroke-width="2.5" />
+        <line x1="${Ax}" y1="${Ay}" x2="${Ax}" y2="${AyMirror}" stroke="#94a3b8" stroke-dasharray="4 4" />
+        <line x1="${Ax}" y1="${AyMirror}" x2="${Bx}" y2="${By}" stroke="#cbd5e1" stroke-dasharray="6 4" />
+        <line x1="${Ax}" y1="${Ay}" x2="${Px}" y2="${Ly}" stroke="#1d4ed8" stroke-width="2.5" />
+        <line x1="${Px}" y1="${Ly}" x2="${Bx}" y2="${By}" stroke="#1d4ed8" stroke-width="2.5" />
+        <circle cx="${Ax}" cy="${Ay}" r="5" fill="#1d4ed8" />
+        <circle cx="${Ax}" cy="${AyMirror}" r="4.5" fill="#64748b" />
+        <circle cx="${Bx}" cy="${By}" r="5" fill="#1d4ed8" />
+        <circle cx="${Px}" cy="${Ly}" r="6" fill="#b45309" />
+        <text x="${Ax - 18}" y="${Ay - 8}" fill="#0f172a" font-size="12">A</text>
+        <text x="${Ax - 24}" y="${AyMirror + 16}" fill="#64748b" font-size="12">A'</text>
+        <text x="${Bx + 10}" y="${By - 6}" fill="#0f172a" font-size="12">B</text>
+        <text x="${Px - 6}" y="${Ly + 20}" fill="#b45309" font-size="12">P</text>
+      `;
+      document.getElementById("metric-current").textContent = total.toFixed(1);
+      document.getElementById("extremum-best").textContent = minLen.toFixed(1);
+      lastGeoSummary = `參數=${t}%，測量值=${total.toFixed(1)}（理論極值參考=${minLen.toFixed(1)}）`;
+    }
+
+    function jumpToOptimum() {
+      document.getElementById("param-slider").value = currentTopic.opt;
+      renderGeoLab();
+    }
+
+    function syncGeoToPlan() {
+      renderGeoLab();
+      const el = document.getElementById("test-cases");
+      el.value = el.value ? `${el.value}｜${lastGeoSummary}` : lastGeoSummary;
+      showFeedback("conjecture-feedback", "ok", "已將幾何實驗紀錄帶入特例欄位。");
+    }
+
+    function fillSampleConjecture() {
+      document.getElementById("conjecture").value = currentTopic.sampleConjecture;
+      document.getElementById("test-cases").value = currentTopic.sampleCases;
+      document.getElementById("counter-plan").value = currentTopic.sampleCounter;
+      showFeedback("conjecture-feedback", "ok", "已套用參考猜想與邊界檢核計畫。");
+    }
+
+    function showFeedback(id, type, msg) {
+      const el = document.getElementById(id);
+      el.className = `feedback show ${type}`;
+      el.textContent = msg;
+    }
+
+    function hideFeedback(id) {
+      const el = document.getElementById(id);
+      el.className = "feedback";
+      el.textContent = "";
+    }
+
+    function goStep(step) {
+      document.querySelectorAll(".panel").forEach((p, idx) => p.classList.toggle("active", idx + 1 === step));
+      document.querySelectorAll(".step-btn").forEach((b, idx) => {
+        b.classList.toggle("active", idx + 1 === step);
+        if (idx + 1 < step) b.classList.add("done");
+      });
+      if (step === 3) renderGeoLab();
+      if (step === 4) renderPlanCard();
+    }
+
+    function getPlanText() {
+      const custom = document.getElementById("custom-topic").value.trim();
+      const topicTitle = custom || currentTopic.title;
+      const scale = document.getElementById("scale-down").value.trim();
+      const conjecture = document.getElementById("conjecture").value.trim() || "（尚未填寫）";
+      const cases = document.getElementById("test-cases").value.trim() || "（尚未填寫）";
+      const counter = document.getElementById("counter-plan").value.trim() || "（尚未填寫）";
+      const note = document.getElementById("peer-note").value.trim() || "（尚無回饋）";
+
+      const groupText = (slot) =>
+        currentTopic.cards
+          .filter((c) => cardPlacement[c.id] === slot)
+          .map((c) => c.text)
+          .join("；") || "（未分類）";
+
+      return {
+        topicTitle, scale,
+        known: groupText("known"),
+        limit: groupText("limit"),
+        metric: groupText("metric"),
+        conjecture, cases, counter, note
+      };
+    }
+
+    function renderPlanCard() {
+      const p = getPlanText();
+      document.getElementById("plan-card").innerHTML = `
+        <h3>探究題目：${escapeHtml(p.topicTitle)}</h3>
+        <div class="meta-row"><strong>降維策略：</strong>${escapeHtml(p.scale)}</div>
+        <div class="meta-row"><strong>已知條件／不變量：</strong>${escapeHtml(p.known)}</div>
+        <div class="meta-row"><strong>邊界與防呆：</strong>${escapeHtml(p.limit)}</div>
+        <div class="meta-row"><strong>測量與極值目標：</strong>${escapeHtml(p.metric)}</div>
+        <div class="meta-row"><strong>核心猜想：</strong>${escapeHtml(p.conjecture)}</div>
+        <div class="meta-row"><strong>特例與實驗紀錄：</strong>${escapeHtml(p.cases)}</div>
+        <div class="meta-row"><strong>退化與邊界檢核：</strong>${escapeHtml(p.counter)}</div>
+        <div class="meta-row"><strong>回饋紀錄：</strong>${escapeHtml(p.note)}</div>
+      `;
+    }
+
+    function copyPlan() {
+      const p = getPlanText();
+      const text = [
+        `【幾何探究計畫卡】${p.topicTitle}`,
+        `降維策略：${p.scale}`,
+        `已知條件／不變量：${p.known}`,
+        `邊界與防呆：${p.limit}`,
+        `測量與極值目標：${p.metric}`,
+        `核心猜想：${p.conjecture}`,
+        `特例與實驗紀錄：${p.cases}`,
+        `退化與邊界檢核：${p.counter}`,
+        `回饋紀錄：${p.note}`
+      ].join("\n");
+      navigator.clipboard?.writeText(text);
+      alert("已複製幾何探究計畫卡文字！");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>

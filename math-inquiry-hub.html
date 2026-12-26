@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國中資優數學：6 單元探究產生器總覽入口</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 18px 60px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .student-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      align-items: end;
+    }
+
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .progress-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .progress-meta strong { font-size: 18px; color: var(--primary); }
+    .track {
+      flex: 1 1 260px;
+      height: 10px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ok-text);
+      transition: width 0.25s ease;
+    }
+
+    .unit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .unit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .unit-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .unit-num {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--muted);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .st-todo { background: var(--surface-soft); color: var(--muted); }
+    .st-doing { background: var(--amber-soft); color: var(--amber); }
+    .st-done { background: var(--ok-bg); color: var(--ok-text); }
+
+    .unit-card h2 { margin: 0; font-size: 18px; }
+    .unit-card p { margin: 0; font-size: 13px; color: var(--muted); }
+    .unit-card textarea { min-height: 64px; resize: vertical; font-size: 13px; }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+
+    a.btn-link, button.btn {
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    a.btn-primary, button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .summary-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; }
+
+    .toast {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--ok-text);
+      min-height: 20px;
+    }
+
+    @media (max-width: 820px) {
+      .student-bar { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .student-bar, .card-actions, .summary-head .btn-group, .toast { display: none !important; }
+      .unit-card, .summary-panel, header, .progress-card { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">國中資優數學｜加深加廣探究入口</div>
+      <h1>6 單元探究與研究計畫產生器總覽</h1>
+      <p class="subtitle">依序開啟各單元互動實驗室、記錄核心猜想與進度，並一鍵匯出全學期探究總表。</p>
+
+      <div class="student-bar">
+        <div>
+          <label for="stu-name">學生姓名／學號</label>
+          <input id="stu-name" placeholder="例如：王小明（801-12）" oninput="saveMeta()" />
+        </div>
+        <div>
+          <label for="stu-group">探究組別</label>
+          <input id="stu-group" placeholder="例如：第 2 組" oninput="saveMeta()" />
+        </div>
+        <div>
+          <label for="filter-status">篩選單元狀態</label>
+          <select id="filter-status" onchange="renderUnits()">
+            <option value="all">全部 6 單元</option>
+            <option value="todo">待開始</option>
+            <option value="doing">進行中</option>
+            <option value="done">已完成</option>
+          </select>
+        </div>
+        <button class="btn" onclick="resetAll()">清除本機紀錄</button>
+      </div>
+    </header>
+
+    <section class="progress-card">
+      <div class="progress-meta">
+        完成進度：<strong id="progress-text">0 / 6 單元（0%）</strong>
+      </div>
+      <div class="track"><div class="fill" id="progress-fill"></div></div>
+    </section>
+
+    <section class="unit-grid" id="unit-grid"></section>
+
+    <section class="summary-panel">
+      <div class="summary-head">
+        <h2 style="margin:0;font-size:18px;">探究進度與猜想總表</h2>
+        <div class="btn-group" style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn" onclick="copySummary()">複製總表文字</button>
+          <button class="btn" onclick="exportCSV()">匯出 CSV</button>
+          <button class="btn btn-primary" onclick="window.print()">列印／存成 PDF</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>單元</th>
+              <th>狀態</th>
+              <th>核心猜想／摘要</th>
+              <th>檔案</th>
+            </tr>
+          </thead>
+          <tbody id="summary-tbody"></tbody>
+        </table>
+      </div>
+      <div class="toast" id="toast"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "jr_math_inquiry_hub_v1";
+    const UNITS = [
+      { id: "u1", num: "單元 01", title: "數論與整除性", desc: "尾數規律、同餘循環、質因數與相鄰 GCD 批次驗證。", file: "number-theory-lab.html" },
+      { id: "u2", num: "單元 02", title: "幾何變換與極值", desc: "鏡射對稱、最短路徑、固定周長矩形與邊界退化檢核。", file: "geometry-extrema-lab.html" },
+      { id: "u3", num: "單元 03", title: "組合數學與計數策略", desc: "棋盤捷徑 DP、排容原理、鴿籠原理與降維算例。", file: "combinatorics-lab.html" },
+      { id: "u4", num: "單元 04", title: "數列與圖形規律", desc: "河內塔、對角線、一階／二階差分與比值檢核。", file: "sequence-patterns-lab.html" },
+      { id: "u5", num: "單元 05", title: "機率與模擬實驗", desc: "蒙地卡羅模擬、小樣本波動與大數法則收斂對照。", file: "probability-sim-lab.html" },
+      { id: "u6", num: "單元 06", title: "不等式與最佳化", desc: "算幾暖身、預算分配、容量限制與等號條件檢核。", file: "inequality-optimization-lab.html" }
+    ];
+
+    const STATUS_LABEL = { todo: "待開始", doing: "進行中", done: "已完成" };
+
+    let state = {
+      name: "",
+      group: "",
+      units: Object.fromEntries(UNITS.map((u) => [u.id, { status: "todo", note: "" }]))
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.name = parsed.name || "";
+          state.group = parsed.group || "";
+          UNITS.forEach((u) => {
+            if (parsed.units?.[u.id]) state.units[u.id] = parsed.units[u.id];
+          });
+        }
+      } catch (_) {}
+      document.getElementById("stu-name").value = state.name;
+      document.getElementById("stu-group").value = state.group;
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function saveMeta() {
+      state.name = document.getElementById("stu-name").value.trim();
+      state.group = document.getElementById("stu-group").value.trim();
+      saveState();
+      renderSummary();
+    }
+
+    function updateUnit(id, field, value) {
+      state.units[id][field] = value;
+      saveState();
+      renderProgress();
+      renderSummary();
+      if (field === "status") renderUnits();
+    }
+
+    function renderProgress() {
+      const done = UNITS.filter((u) => state.units[u.id].status === "done").length;
+      const pct = Math.round((done / UNITS.length) * 100);
+      document.getElementById("progress-text").textContent = `${done} / ${UNITS.length} 單元（${pct}%）`;
+      document.getElementById("progress-fill").style.width = `${pct}%`;
+    }
+
+    function renderUnits() {
+      const filter = document.getElementById("filter-status").value;
+      const grid = document.getElementById("unit-grid");
+      grid.innerHTML = "";
+
+      UNITS.filter((u) => filter === "all" || state.units[u.id].status === filter).forEach((u) => {
+        const item = state.units[u.id];
+        const card = document.createElement("article");
+        card.className = "unit-card";
+        card.innerHTML = `
+          <div class="unit-top">
+            <span class="unit-num">${u.num}</span>
+            <span class="status-pill st-${item.status}">${STATUS_LABEL[item.status]}</span>
+          </div>
+          <h2>${u.title}</h2>
+          <p>${u.desc}</p>
+          <div>
+            <label for="st-${u.id}">完成狀態</label>
+            <select id="st-${u.id}" onchange="updateUnit('${u.id}', 'status', this.value)">
+              <option value="todo" ${item.status === "todo" ? "selected" : ""}>待開始</option>
+              <option value="doing" ${item.status === "doing" ? "selected" : ""}>進行中</option>
+              <option value="done" ${item.status === "done" ? "selected" : ""}>已完成</option>
+            </select>
+          </div>
+          <div>
+            <label for="note-${u.id}">核心猜想／反例或重點摘要</label>
+            <textarea id="note-${u.id}" placeholder="記錄此單元的猜想、反例或待驗證問題..." oninput="updateUnit('${u.id}', 'note', this.value)">${escapeHtml(item.note)}</textarea>
+          </div>
+          <div class="card-actions">
+            <a class="btn-link btn-primary" href="${u.file}" target="_blank" rel="noopener">開啟互動產生器 →</a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderSummary() {
+      const tbody = document.getElementById("summary-tbody");
+      tbody.innerHTML = UNITS.map((u) => {
+        const item = state.units[u.id];
+        return `
+          <tr>
+            <td><strong>${u.num}｜${u.title}</strong></td>
+            <td>${STATUS_LABEL[item.status]}</td>
+            <td>${escapeHtml(item.note || "（尚未填寫）")}</td>
+            <td><code>${u.file}</code></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function buildSummaryText() {
+      const header = `學生：${state.name || "未填寫"}｜組別：${state.group || "未填寫"}`;
+      const lines = UNITS.map((u) => {
+        const item = state.units[u.id];
+        return `- ${u.num} ${u.title} [${STATUS_LABEL[item.status]}]：${item.note || "（尚未填寫）"}`;
+      });
+      return [header, ...lines].join("\n");
+    }
+
+    function copySummary() {
+      navigator.clipboard?.writeText(buildSummaryText());
+      showToast("已複製 6 單元探究總表文字！");
+    }
+
+    function exportCSV() {
+      const rows = [
+        ["學生", "組別", "單元", "狀態", "核心猜想／摘要", "檔案"],
+        ...UNITS.map((u) => [
+          state.name || "",
+          state.group || "",
+          `${u.num} ${u.title}`,
+          STATUS_LABEL[state.units[u.id].status],
+          state.units[u.id].note || "",
+          u.file
+        ])
+      ];
+      const csv = "\uFEFF" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "math-inquiry-summary.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("已下載 math-inquiry-summary.csv！");
+    }
+
+    function resetAll() {
+      if (!confirm("確定要清除本機儲存的姓名、組別與 6 單元紀錄嗎？")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        name: "",
+        group: "",
+        units: Object.fromEntries(UNITS.map((u) => [u.id, { status: "todo", note: "" }]))
+      };
+      loadState();
+      renderProgress();
+      renderUnits();
+      renderSummary();
+      showToast("已清除本機紀錄。");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    loadState();
+    renderProgress();
+    renderUnits();
+    renderSummary();
+  </script>
+</body>
+</html>

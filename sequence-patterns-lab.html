@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>數列與圖形規律：探究與研究計畫產生器</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --warn-bg: #fef2f2;
+      --warn-text: #b91c1c;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .step-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn strong { display: block; font-size: 12px; }
+    .step-btn span { font-size: 14px; font-weight: 600; }
+    .step-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .step-btn.done {
+      border-color: #a7f3d0;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .panel.active { display: block; }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .topic-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .topic-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .topic-card h3 { margin: 0 0 6px; font-size: 16px; }
+    .topic-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+
+    .hint-box {
+      background: var(--teal-soft);
+      border: 1px solid #99f6e4;
+      color: var(--teal);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-top: 14px;
+    }
+
+    .classify-layout {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .pool, .slot {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 120px;
+      background: var(--surface-soft);
+    }
+
+    .slots { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .slot.known { background: var(--primary-soft); border-color: #bfdbfe; }
+    .slot.limit { background: var(--amber-soft); border-color: #fde68a; }
+    .slot.metric { background: var(--violet-soft); border-color: #ddd6fe; }
+
+    .chip {
+      display: inline-block;
+      margin: 4px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      cursor: grab;
+      user-select: none;
+    }
+    .chip.picked {
+      outline: 2px solid var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .tool-box {
+      margin-top: 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--surface-soft);
+    }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+    .table-wrap {
+      margin-top: 12px;
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; font-weight: 700; }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-bg); color: var(--ok-text); border: 1px solid #a7f3d0; }
+    .feedback.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fecaca; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      justify-content: space-between;
+    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    button.action {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .card-preview {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      background: #fff;
+    }
+    .card-preview h3 { margin-top: 0; }
+    .meta-row { margin: 8px 0; font-size: 14px; }
+
+    @media (max-width: 840px) {
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+      .classify-layout, .tool-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .stepper, .actions, .badge, .no-print { display: none !important; }
+      .panel { display: block !important; box-shadow: none; border: none; padding: 0; }
+      #panel-1, #panel-2, #panel-3 { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">國中資優數學｜單元 4：數列與圖形規律</div>
+      <h1>數列與圖形規律：降維／差分探索與研究計畫產生器</h1>
+      <p class="subtitle">依循「縮減 n 值 → 結構卡片分類 → 猜想與證明方向 → 匯出計畫卡」四步驟，搭配一階差、二階差與比值檢核表。</p>
+    </header>
+
+    <nav class="stepper" aria-label="探究步驟">
+      <button class="step-btn active" data-step="1"><strong>STEP 01</strong><span>縮減 n 值</span></button>
+      <button class="step-btn" data-step="2"><strong>STEP 02</strong><span>結構卡片分類</span></button>
+      <button class="step-btn" data-step="3"><strong>STEP 03</strong><span>猜想與證明計畫</span></button>
+      <button class="step-btn" data-step="4"><strong>STEP 04</strong><span>探究計畫卡</span></button>
+    </nav>
+
+    <!-- STEP 1 -->
+    <section class="panel active" id="panel-1">
+      <h2>01 選擇數列／圖形規律與縮減 n 值</h2>
+      <div class="topic-grid" id="topic-grid"></div>
+
+      <label for="custom-topic">自訂探究問題（選填，若填寫將優先採用）</label>
+      <input id="custom-topic" placeholder="例如：碎形樹第 n 層分支數與總線段數規律" />
+
+      <label for="scale-down">縮減 n 值／降維策略</label>
+      <input id="scale-down" />
+
+      <div class="hint-box" id="hint-box"></div>
+
+      <div class="actions">
+        <div></div>
+        <div class="btn-group">
+          <button class="action primary" onclick="goStep(2)">下一步：結構卡片分類 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section class="panel" id="panel-2">
+      <h2>02 區分「初始條件」、「結構限制」與「規律指標」</h2>
+      <p class="subtitle">桌機可直接拖曳卡片；平板或手機可「先點卡片，再點目標槽位」。</p>
+
+      <div class="classify-layout">
+        <div>
+          <label>待分類卡片池</label>
+          <div class="pool" id="card-pool" data-slot="pool"></div>
+        </div>
+        <div class="slots">
+          <div>
+            <label>初始條件／項次設定</label>
+            <div class="slot known" data-slot="known"></div>
+          </div>
+          <div>
+            <label>限制條件／防呆檢核</label>
+            <div class="slot limit" data-slot="limit"></div>
+          </div>
+          <div>
+            <label>差分／比值／通式指標</label>
+            <div class="slot metric" data-slot="metric"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback" id="classify-feedback"></div>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(1)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="checkClassification()">檢核分類結果</button>
+          <button class="action primary" onclick="goStep(3)">下一步：猜想與證明計畫 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section class="panel" id="panel-3">
+      <h2>03 建構遞迴／通式猜想與證明計畫</h2>
+
+      <label for="conjecture">猜想公式（遞迴式或通項）</label>
+      <textarea id="conjecture" placeholder="例如：河內塔 T_n = 2T_{n-1} + 1，且 T_n = 2^n - 1。"></textarea>
+
+      <label for="test-cases">前幾項數值紀錄</label>
+      <input id="test-cases" placeholder="例如：n = 1, 2, 3, 4, 5 的對應值" />
+
+      <label for="counter-plan">證明與防呆計畫（數學歸納法／對稱拆解／起點檢核）</label>
+      <textarea id="counter-plan" placeholder="例如：先驗證 n = 1 是否符合公式，再檢驗一階差與二階差是否與猜想一致。"></textarea>
+
+      <div class="tool-box">
+        <strong>互動小工具：數列差分（Δ¹、Δ²）與比值檢核表</strong>
+        <div class="tool-grid">
+          <div>
+            <label for="seq-input">輸入數列項次值（逗號、空白或換行分隔）</label>
+            <input id="seq-input" value="1, 3, 7, 15, 31, 63" />
+          </div>
+          <div>
+            <label for="seq-preset">快速載入範例</label>
+            <select id="seq-preset" onchange="loadPresetSeq()">
+              <option value="hanoi">河內塔 (1,3,7,15,31,63)</option>
+              <option value="diag">凸多邊形對角線 (0,2,5,9,14,20)</option>
+              <option value="tri">三角數 (1,3,6,10,15,21)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions" style="margin-top: 12px; justify-content: flex-start;">
+          <button class="action" onclick="analyzeSequence()">計算差分與比值</button>
+          <button class="action" onclick="syncSeqToPlan()">帶入數列摘要</button>
+        </div>
+
+        <div class="feedback" id="seq-feedback"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>項次 n</th>
+                <th>aₙ</th>
+                <th>一階差 Δaₙ = aₙ - aₙ₋₁</th>
+                <th>二階差 Δ²aₙ</th>
+                <th>比值 aₙ / aₙ₋₁</th>
+              </tr>
+            </thead>
+            <tbody id="seq-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="feedback" id="conjecture-feedback"></div>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(2)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="fillSampleConjecture()">套用參考猜想</button>
+          <button class="action primary" onclick="goStep(4)">產生探究計畫卡 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section class="panel" id="panel-4">
+      <h2>04 數列與圖形規律探究計畫卡</h2>
+      <div class="card-preview" id="plan-card"></div>
+
+      <label for="peer-note" class="no-print">同儕／指導教師回饋欄</label>
+      <textarea id="peer-note" class="no-print" placeholder="記錄歸納法切入點、圖形對應策略或需補充的初始條件。"></textarea>
+
+      <div class="actions">
+        <button class="action" onclick="goStep(3)">← 上一步</button>
+        <div class="btn-group">
+          <button class="action" onclick="copyPlan()">複製計畫文字</button>
+          <button class="action primary" onclick="window.print()">列印／存成 PDF</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOPICS = [
+      {
+        id: "hanoi",
+        title: "河內塔最少移動步數",
+        desc: "從 n = 1, 2, 3 觀察遞迴關係與通項公式。",
+        scale: "先測 n = 1 (1), n = 2 (3), n = 3 (7)，再找遞迴式。",
+        hint: "防呆提醒：確認起點為 n = 1（或 n = 0），並區分遞迴式與通項公式。",
+        sampleConjecture: "河內塔最少步數滿足 T_n = 2T_{n-1} + 1（T_1 = 1），通項為 2^n - 1。",
+        sampleCases: "n = 1..6 → 1, 3, 7, 15, 31, 63",
+        sampleCounter: "檢驗 n = 1 初始值，並確認比值趨近 2 與二階差變化。",
+        preset: "hanoi",
+        cards: [
+          { id: "h1", text: "盤數 n 與初始值 T_1 = 1", type: "known" },
+          { id: "h2", text: "每次僅移 1 盤且大不壓小", type: "limit" },
+          { id: "h3", text: "遞迴式 2T_{n-1}+1 與通項", type: "metric" },
+          { id: "h4", text: "忽略 n = 1 的起點驗證", type: "limit" }
+        ]
+      },
+      {
+        id: "diag",
+        title: "凸 n 邊形對角線總數",
+        desc: "由三角形、四邊形、五邊形檢驗一階差與二階差。",
+        scale: "從 n = 3 (0), n = 4 (2), n = 5 (5), n = 6 (9) 觀察增量。",
+        hint: "防呆提醒：注意頂點數 n ≥ 3，且別把邊數算進對角線。",
+        sampleConjecture: "凸 n 邊形對角線數為 n(n-3)/2，其一階差為 n-2，二階差恆為 1。",
+        sampleCases: "n = 3..8 → 0, 2, 5, 9, 14, 20",
+        sampleCounter: "檢驗 n = 3 時是否為 0，避免誤用 n(n-1)/2。",
+        preset: "diag",
+        cards: [
+          { id: "d1", text: "凸多邊形頂點數 n ≥ 3", type: "known" },
+          { id: "d2", text: "扣除相鄰邊與自身連線", type: "limit" },
+          { id: "d3", text: "二階差恆為 1 的數列模型", type: "metric" },
+          { id: "d4", text: "誤把總連線數當對角線", type: "limit" }
+        ]
+      },
+      {
+        id: "tri",
+        title: "三角數與點陣規律",
+        desc: "比較等差數列與二階等差數列的差分特徵。",
+        scale: "先算前 6 項三角數，再看相鄰項差值是否成等差。",
+        hint: "防呆提醒：一階差成等差代表原數列是二次型規律，不是線性等差。",
+        sampleConjecture: "第 n 個三角數為 n(n+1)/2，一階差為 n，二階差恆為 1。",
+        sampleCases: "n = 1..6 → 1, 3, 6, 10, 15, 21",
+        sampleCounter: "用只看 Δ¹ 誤判為等差數列的案例做防呆對照。",
+        preset: "tri",
+        cards: [
+          { id: "t1", text: "第 n 層點陣累加規律", type: "known" },
+          { id: "t2", text: "需檢驗 Δ¹ 與 Δ² 兩層", type: "limit" },
+          { id: "t3", text: "通項 n(n+1)/2 與差分檢核", type: "metric" },
+          { id: "t4", text: "只看 Δ¹ 誤判為等差數列", type: "limit" }
+        ]
+      }
+    ];
+
+    const PRESETS = {
+      hanoi: "1, 3, 7, 15, 31, 63",
+      diag: "0, 2, 5, 9, 14, 20",
+      tri: "1, 3, 6, 10, 15, 21"
+    };
+
+    let currentTopic = TOPICS[0];
+    let pickedCardId = null;
+    let cardPlacement = {};
+    let lastSeqSummary = "";
+
+    function init() {
+      const grid = document.getElementById("topic-grid");
+      TOPICS.forEach((t) => {
+        const div = document.createElement("div");
+        div.className = "topic-card" + (t.id === currentTopic.id ? " selected" : "");
+        div.innerHTML = `<h3>${t.title}</h3><p>${t.desc}</p>`;
+        div.onclick = () => selectTopic(t.id);
+        grid.appendChild(div);
+      });
+
+      document.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.onclick = () => goStep(Number(btn.dataset.step));
+      });
+
+      setupDragAndClick();
+      applyTopicState();
+    }
+
+    function selectTopic(id) {
+      currentTopic = TOPICS.find((t) => t.id === id);
+      document.querySelectorAll(".topic-card").forEach((el, idx) => {
+        el.classList.toggle("selected", TOPICS[idx].id === id);
+      });
+      applyTopicState();
+    }
+
+    function applyTopicState() {
+      document.getElementById("scale-down").value = currentTopic.scale;
+      document.getElementById("hint-box").textContent = currentTopic.hint;
+      document.getElementById("seq-preset").value = currentTopic.preset;
+      document.getElementById("seq-input").value = PRESETS[currentTopic.preset];
+
+      cardPlacement = {};
+      currentTopic.cards.forEach((c) => (cardPlacement[c.id] = "pool"));
+      renderCards();
+      hideFeedback("classify-feedback");
+      analyzeSequence();
+    }
+
+    function loadPresetSeq() {
+      const key = document.getElementById("seq-preset").value;
+      document.getElementById("seq-input").value = PRESETS[key];
+      analyzeSequence();
+    }
+
+    function renderCards() {
+      ["pool", "known", "limit", "metric"].forEach((slot) => {
+        document.querySelector(`[data-slot="${slot}"]`).innerHTML = "";
+      });
+
+      currentTopic.cards.forEach((card) => {
+        const chip = document.createElement("div");
+        chip.className = "chip" + (pickedCardId === card.id ? " picked" : "");
+        chip.textContent = card.text;
+        chip.draggable = true;
+        chip.dataset.id = card.id;
+
+        chip.ondragstart = (e) => e.dataTransfer.setData("text/plain", card.id);
+        chip.onclick = (e) => {
+          e.stopPropagation();
+          pickedCardId = pickedCardId === card.id ? null : card.id;
+          renderCards();
+        };
+
+        const targetSlot = cardPlacement[card.id] || "pool";
+        document.querySelector(`[data-slot="${targetSlot}"]`).appendChild(chip);
+      });
+    }
+
+    function setupDragAndClick() {
+      document.querySelectorAll("[data-slot]").forEach((zone) => {
+        zone.ondragover = (e) => e.preventDefault();
+        zone.ondrop = (e) => {
+          e.preventDefault();
+          const id = e.dataTransfer.getData("text/plain");
+          if (id) {
+            cardPlacement[id] = zone.dataset.slot;
+            pickedCardId = null;
+            renderCards();
+          }
+        };
+        zone.onclick = () => {
+          if (pickedCardId) {
+            cardPlacement[pickedCardId] = zone.dataset.slot;
+            pickedCardId = null;
+            renderCards();
+          }
+        };
+      });
+    }
+
+    function checkClassification() {
+      const remaining = Object.values(cardPlacement).filter((s) => s === "pool").length;
+      if (remaining > 0) {
+        showFeedback("classify-feedback", "warn", `還有 ${remaining} 張卡片尚未分類，請先放入對應槽位。`);
+        return false;
+      }
+      const wrong = currentTopic.cards.filter((c) => cardPlacement[c.id] !== c.type);
+      if (wrong.length === 0) {
+        showFeedback("classify-feedback", "ok", "分類完整！初始條件、防呆限制與規律指標已清楚區分。");
+        return true;
+      }
+      showFeedback("classify-feedback", "warn", `有 ${wrong.length} 張卡片槽位可再調整，請重新檢視防呆與指標。`);
+      return false;
+    }
+
+    function analyzeSequence() {
+      const nums = document
+        .getElementById("seq-input")
+        .value.split(/[\s,，;；]+/)
+        .map((s) => Number(s.trim()))
+        .filter((v) => Number.isFinite(v) && document.getElementById("seq-input").value.trim() !== "");
+
+      const tbody = document.getElementById("seq-tbody");
+      tbody.innerHTML = "";
+      if (nums.length === 0) return;
+
+      const d1 = nums.map((v, i) => (i === 0 ? null : v - nums[i - 1]));
+      const d2 = d1.map((v, i) => (i <= 1 || v === null || d1[i - 1] === null ? null : v - d1[i - 1]));
+
+      nums.forEach((v, i) => {
+        const ratio = i === 0 || nums[i - 1] === 0 ? "—" : (v / nums[i - 1]).toFixed(2);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${i + 1}</td>
+          <td>${v}</td>
+          <td>${d1[i] === null ? "—" : d1[i]}</td>
+          <td>${d2[i] === null ? "—" : d2[i]}</td>
+          <td>${ratio}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const d1Valid = d1.slice(1);
+      const d2Valid = d2.slice(2);
+      const isConstD1 = d1Valid.length > 1 && d1Valid.every((x) => x === d1Valid[0]);
+      const isConstD2 = d2Valid.length > 0 && d2Valid.every((x) => x === d2Valid[0]);
+
+      let tag = "一般非線性規律（需搭配遞迴或圖形拆解）";
+      if (isConstD1) tag = `一階等差數列（公差 d = ${d1Valid[0]}）`;
+      else if (isConstD2) tag = `二階等差數列（Δ² = ${d2Valid[0]}，適合猜測二次通項）`;
+
+      lastSeqSummary = `數列 [${nums.join(", ")}] → ${tag}`;
+      showFeedback("seq-feedback", "ok", `檢核結果：${lastSeqSummary}`);
+    }
+
+    function syncSeqToPlan() {
+      analyzeSequence();
+      const el = document.getElementById("test-cases");
+      el.value = el.value ? `${el.value}｜${lastSeqSummary}` : lastSeqSummary;
+      showFeedback("conjecture-feedback", "ok", "已將差分與數列摘要帶入計畫欄位。");
+    }
+
+    function fillSampleConjecture() {
+      document.getElementById("conjecture").value = currentTopic.sampleConjecture;
+      document.getElementById("test-cases").value = currentTopic.sampleCases;
+      document.getElementById("counter-plan").value = currentTopic.sampleCounter;
+      showFeedback("conjecture-feedback", "ok", "已套用參考猜想與證明計畫。");
+    }
+
+    function showFeedback(id, type, msg) {
+      const el = document.getElementById(id);
+      el.className = `feedback show ${type}`;
+      el.textContent = msg;
+    }
+
+    function hideFeedback(id) {
+      const el = document.getElementById(id);
+      el.className = "feedback";
+      el.textContent = "";
+    }
+
+    function goStep(step) {
+      document.querySelectorAll(".panel").forEach((p, idx) => p.classList.toggle("active", idx + 1 === step));
+      document.querySelectorAll(".step-btn").forEach((b, idx) => {
+        b.classList.toggle("active", idx + 1 === step);
+        if (idx + 1 < step) b.classList.add("done");
+      });
+      if (step === 3) analyzeSequence();
+      if (step === 4) renderPlanCard();
+    }
+
+    function getPlanText() {
+      const custom = document.getElementById("custom-topic").value.trim();
+      const topicTitle = custom || currentTopic.title;
+      const scale = document.getElementById("scale-down").value.trim();
+      const conjecture = document.getElementById("conjecture").value.trim() || "（尚未填寫）";
+      const cases = document.getElementById("test-cases").value.trim() || "（尚未填寫）";
+      const counter = document.getElementById("counter-plan").value.trim() || "（尚未填寫）";
+      const note = document.getElementById("peer-note").value.trim() || "（尚無回饋）";
+
+      const groupText = (slot) =>
+        currentTopic.cards
+          .filter((c) => cardPlacement[c.id] === slot)
+          .map((c) => c.text)
+          .join("；") || "（未分類）";
+
+      return {
+        topicTitle, scale,
+        known: groupText("known"),
+        limit: groupText("limit"),
+        metric: groupText("metric"),
+        conjecture, cases, counter, note
+      };
+    }
+
+    function renderPlanCard() {
+      const p = getPlanText();
+      document.getElementById("plan-card").innerHTML = `
+        <h3>探究題目：${escapeHtml(p.topicTitle)}</h3>
+        <div class="meta-row"><strong>降維策略：</strong>${escapeHtml(p.scale)}</div>
+        <div class="meta-row"><strong>初始條件：</strong>${escapeHtml(p.known)}</div>
+        <div class="meta-row"><strong>限制與防呆：</strong>${escapeHtml(p.limit)}</div>
+        <div class="meta-row"><strong>規律指標：</strong>${escapeHtml(p.metric)}</div>
+        <div class="meta-row"><strong>猜想公式：</strong>${escapeHtml(p.conjecture)}</div>
+        <div class="meta-row"><strong>數值紀錄：</strong>${escapeHtml(p.cases)}</div>
+        <div class="meta-row"><strong>證明與防呆：</strong>${escapeHtml(p.counter)}</div>
+        <div class="meta-row"><strong>回饋紀錄：</strong>${escapeHtml(p.note)}</div>
+      `;
+    }
+
+    function copyPlan() {
+      const p = getPlanText();
+      const text = [
+        `【數列與圖形規律探究計畫卡】${p.topicTitle}`,
+        `降維策略：${p.scale}`,
+        `初始條件：${p.known}`,
+        `限制與防呆：${p.limit}`,
+        `規律指標：${p.metric}`,
+        `猜想公式：${p.conjecture}`,
+        `數值紀錄：${p.cases}`,
+        `證明與防呆：${p.counter}`,
+        `回饋紀錄：${p.note}`
+      ].join("\n");
+      navigator.clipboard?.writeText(text);
+      alert("已複製數列探究計畫卡文字！");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
