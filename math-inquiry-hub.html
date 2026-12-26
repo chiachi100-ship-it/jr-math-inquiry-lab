@@ -470,6 +470,18 @@
     renderProgress();
     renderUnits();
     renderSummary();
+    const extSection = document.createElement("section");
+extSection.className = "card";
+extSection.style.marginTop = "20px";
+extSection.innerHTML = `
+  <h2>延伸模組與課堂工具</h2>
+  <ul>
+    <li><a href="./pair-worksheet.html">雙人小組分工版學習單</a></li>
+    <li><a href="./extended-math-labs.html">跨領域延伸單元（07 賽局／08 密碼學）</a></li>
+    <li><a href="./teacher-dashboard-qr.html">教師端 CSV 批改儀表板與 QR 桌牌</a></li>
+  </ul>
+`;
+document.querySelector(".wrap, main, .container")?.appendChild(extSection) || document.body.insertBefore(extSection, document.querySelector("script"));
   </script>
 </body>
 </html>
